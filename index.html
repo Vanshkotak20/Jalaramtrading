@@ -3,83 +3,186 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jalaram Trading</title>
+    <title>Jay Jalaram Trading | Premium Building Materials</title>
+    <!-- Modern Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
 <body>
 
 <header>
-    <h1> Jay Jalaram Trading</h1>
-    <nav>
-        <a href="#about">About Us</a>
-        <a href="#products">Products</a>
-        <a href="#delivery">Delivery & Payment</a>
-        <a href="#contact">Contact</a>
-    </nav>
+    <div class="header-container">
+        <h1>Jay Jalaram Trading</h1>
+        <nav>
+            <a href="#about">About Us</a>
+            <a href="#products">Products</a>
+            <a href="#delivery">Delivery</a>
+            <a href="#contact">Contact</a>
+        </nav>
+        <button id="cart-toggle-btn" class="cart-toggle-btn" onclick="toggleCart()">
+            🛒 Cart (<span id="cart-count">0</span>)
+        </button>
+    </div>
 </header>
 
+<!-- Cart Modal (Hidden by Default) -->
+<div id="cart-modal" class="cart-modal hidden">
+    <div class="cart-content">
+        <span class="close-btn" onclick="toggleCart()">&times;</span>
+        <h2>Your Cart</h2>
+        <div id="cart-items">
+            <p>Your cart is empty.</p>
+        </div>
+        <h3 id="cart-total">Total: ₹0</h3>
+        
+        <div id="checkout-form" class="checkout-form hidden">
+            <h3>Delivery Details</h3>
+            <input type="text" id="buyer-name" placeholder="Full Name" required>
+            <input type="tel" id="buyer-phone" placeholder="Phone Number" required>
+            <input type="tel" id="buyer-alt-phone" placeholder="Alternate Phone (Optional)">
+            <textarea id="buyer-address" placeholder="Delivery Address" rows="3" required></textarea>
+            <button onclick="sendOrderToWhatsApp()" class="whatsapp-checkout-btn">Send Order via WhatsApp</button>
+        </div>
+    </div>
+</div>
+<!-- Cart Overlay -->
+<div id="cart-overlay" class="cart-overlay hidden" onclick="toggleCart()"></div>
+
 <div class="hero">
-    <h2>Reliable Building Materials at Best Prices</h2>
-    <a href="https://wa.me/919327983137" class="cta-btn">Get a Quote on WhatsApp</a>
+    <div class="hero-content">
+        <h2>Reliable Building Materials at Best Prices</h2>
+        <p>Your trusted partner in construction since 1970. We provide high-quality Sand, Gravel, Bricks, and Cement with fast delivery.</p>
+        <a href="#products" class="cta-btn">View Products</a>
+    </div>
 </div>
 
-<section id="about">
-    <h2>About Us</h2>
-    <p>Jalaram Trading has been your trusted source for bricks, sand, gravel, and cement for sence 1970 . We aim to provide top-quality materials with fast delivery and excellent service.</p>
-    <img src="https://source.unsplash.com/600x400/?truck,construction" alt="Our Team" class="about-image">
+<section id="about" class="container">
+    <div class="about-grid">
+        <div class="about-text">
+            <h2>About Us</h2>
+            <p>Jalaram Trading has been your trusted source for bricks, sand, gravel, and cement since 1970. We aim to provide top-quality materials with fast delivery and excellent service to builders, contractors, and individuals.</p>
+        </div>
+        <img src="https://images.unsplash.com/photo-1541888087625-f82a74423455?q=80&w=600&auto=format&fit=crop" alt="Construction Materials" class="about-image">
+    </div>
 </section>
 
-<section id="products">
+<section id="products" class="container">
     <h2>Our Products</h2>
+    <p class="section-subtitle">Select materials and add them to your quote.</p>
     <div class="products">
         <div class="product-card">
             <img src="bricks.jpg" alt="Bricks">
             <h3>Bricks</h3>
-            <p>Clay, Fly Ash, Concrete (Standard size)</p>
-            <button onclick="startPayment('Bricks', 500)">Buy Now ₹500</button>
+            <p>Minimum order: 50 units.<br><small>(Delivery rent added at checkout)</small></p>
+            <p class="price">₹8 / unit</p>
+            <div class="quantity-selector">
+                <button class="qty-btn" onclick="decrementQty('qty-bricks')">-</button>
+                <input type="number" id="qty-bricks" value="50" min="50">
+                <button class="qty-btn" onclick="incrementQty('qty-bricks')">+</button>
+            </div>
+            <button class="add-btn" onclick="addToCart('Bricks', 8, 'qty-bricks')">Add to Cart</button>
         </div>
         <div class="product-card">
-            <img src="sand.jpg" alt="Sand">
-            <h3>Sand</h3>
-            <p>Fine & Coarse Sand for plaster and construction</p>
-            <button onclick="startPayment('Sand', 800)">Buy Now ₹800</button>
+            <img src="sand.jpg" alt="Sand (Rati)">
+            <h3>Sand (Rati)</h3>
+            <p>Fine & Coarse Sand. Select vehicle load below.</p>
+            
+            <select id="sand-variant" class="variant-select">
+                <optgroup label="Tempo">
+                    <option value="Single Lari|350|100">Single Lari (₹350 + ₹100 rent)</option>
+                    <option value="Double Lari|700|150">Double Lari (₹700 + ₹150 rent)</option>
+                    <option value="Full Tempo|1050|0">Full Tempo (₹1050, rent incl.)</option>
+                </optgroup>
+                <optgroup label="Tractor">
+                    <option value="Single Tractor|1700|0">Single Tractor (₹1700, rent incl.)</option>
+                    <option value="Double Tractor|3300|0">Double Tractor (₹3300, rent incl.)</option>
+                </optgroup>
+            </select>
+
+            <div class="quantity-selector">
+                <button class="qty-btn" onclick="decrementQty('qty-sand')">-</button>
+                <input type="number" id="qty-sand" value="1" min="1">
+                <button class="qty-btn" onclick="incrementQty('qty-sand')">+</button>
+            </div>
+            <button class="add-btn" onclick="addVariantToCart('Sand', 'sand-variant', 'qty-sand')">Add to Cart</button>
         </div>
         <div class="product-card">
-            <img src="gravel.avif" alt="Gravel">
-            <h3>Gravel</h3>
-            <p>Various sizes for concrete and road work</p>
-            <button onclick="startPayment('Gravel', 1000)">Buy Now ₹1000</button>
+            <img src="gravel.avif" alt="Kapchi (Gravel)">
+            <h3>Kapchi (Gravel)</h3>
+            <p>Various sizes for concrete and road work. Select vehicle load below.</p>
+            
+            <select id="gravel-variant" class="variant-select">
+                <optgroup label="Tempo">
+                    <option value="Single Lari|450|100">Single Lari (₹450 + ₹100 rent)</option>
+                    <option value="Double Lari|900|150">Double Lari (₹900 + ₹150 rent)</option>
+                    <option value="Full Tempo|1500|0">Full Tempo (₹1500, rent incl.)</option>
+                </optgroup>
+                <optgroup label="Tractor">
+                    <option value="Single Tractor|2400|0">Single Tractor (₹2400, rent incl.)</option>
+                    <option value="Double Tractor|4800|0">Double Tractor (₹4800, rent incl.)</option>
+                </optgroup>
+            </select>
+
+            <div class="quantity-selector">
+                <button class="qty-btn" onclick="decrementQty('qty-gravel')">-</button>
+                <input type="number" id="qty-gravel" value="1" min="1">
+                <button class="qty-btn" onclick="incrementQty('qty-gravel')">+</button>
+            </div>
+            <button class="add-btn" onclick="addVariantToCart('Kapchi (Gravel)', 'gravel-variant', 'qty-gravel')">Add to Cart</button>
         </div>
         <div class="product-card">
-            <img src="cement.jpg" alt="Cement">
-            <h3>Cement</h3>
-            <p>Ultratech, Ambuja, ACC</p>
-            <button onclick="startPayment('Cement', 400)">Buy Now ₹400</button>
+            <img src="cement.jpg" alt="Ultratech Cement">
+            <h3>Ultratech Cement</h3>
+            <p>Premium quality cement for strong foundations</p>
+            <p class="price">₹370 / bag</p>
+            <div class="quantity-selector">
+                <button class="qty-btn" onclick="decrementQty('qty-cement')">-</button>
+                <input type="number" id="qty-cement" value="1" min="1">
+                <button class="qty-btn" onclick="incrementQty('qty-cement')">+</button>
+            </div>
+            <button class="add-btn" onclick="addToCart('Ultratech Cement', 370, 'qty-cement')">Add to Cart</button>
+        </div>
+        <div class="product-card">
+            <img src="https://img.kompass.com/sys-master-images/had/hd5/9846719184926/wonder-ppc-cement-jpeg" alt="Wonder Cement">
+            <h3>Wonder Cement</h3>
+            <p>High-performance cement for all construction needs</p>
+            <p class="price">₹370 / bag</p>
+            <div class="quantity-selector">
+                <button class="qty-btn" onclick="decrementQty('qty-wonder-cement')">-</button>
+                <input type="number" id="qty-wonder-cement" value="1" min="1">
+                <button class="qty-btn" onclick="incrementQty('qty-wonder-cement')">+</button>
+            </div>
+            <button class="add-btn" onclick="addToCart('Wonder Cement', 370, 'qty-wonder-cement')">Add to Cart</button>
         </div>
     </div>
 </section>
 
-<section id="delivery">
+<section id="delivery" class="container delivery-section">
     <h2>Delivery & Payment Info</h2>
-    <p>We deliver across the city at minimal charges. Minimum order quantity applies. Payment options: Cash, UPI, Google Pay, PhonePe, Paytm, Online Payments.</p>
+    <div class="delivery-card">
+        <p>🚚 <strong>Fast Delivery:</strong> We deliver across the city at minimal charges. Minimum order quantity applies.</p>
+        <p>💳 <strong>Payment Options:</strong> Cash on Delivery, UPI (Google Pay, PhonePe, Paytm), and Online Transfers.</p>
+    </div>
 </section>
 
-<section id="contact">
+<section id="contact" class="container">
     <h2>Contact Us</h2>
-    <p>Address:Mahavir Jain society , Amber Cinema ,Bapunager ,Ahemdabad ,India</p>
-    <p>Phone: +91 9327983137</p>
-    <p>Email: <a href="mailto:info@jalaramtrading.com">info@jalaramtrading.com</a></p>
-    "<iframe src="https://www.google.com/maps/embed?pb=!1m23!1m12!1m3!1d117494.216341363!2d72.53664049552738!3d23.034995462929043!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m8!3e6!4m0!4m5!1s0x395e87007f0b0c3f%3A0xa39c6245647d1b94!2snear%20Amber%20cinema%2C%20Mahavir%20Jain%20Society%2C%20Dhobi%20Ghat%2C%20Kailash%20Nagar%2C%20Bapunagar%2C%20Ahmedabad%2C%20Gujarat%20380024!3m2!1d23.035016799999998!2d72.6190421!5e0!3m2!1sen!2sin!4v1746698097335!5m2!1sen!2sin" width="100%" height="300" style="border:0;" allowfullscreen="" loading="lazy"></iframe>
+    <div class="contact-grid">
+        <div class="contact-info">
+            <p><strong>Address:</strong> Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad, India</p>
+            <p><strong>Phone:</strong> +91 9327983137</p>
+            <p><strong>Email:</strong> <a href="mailto:info@jalaramtrading.com">info@jalaramtrading.com</a></p>
+        </div>
+        <div class="map-container">
+            <iframe src="https://www.google.com/maps/embed?pb=!1m23!1m12!1m3!1d117494.216341363!2d72.53664049552738!3d23.034995462929043!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!4m8!3e6!4m0!4m5!1s0x395e87007f0b0c3f%3A0xa39c6245647d1b94!2snear%20Amber%20cinema%2C%20Mahavir%20Jain%20Society%2C%20Dhobi%20Ghat%2C%20Kailash%20Nagar%2C%20Bapunagar%2C%20Ahmedabad%2C%20Gujarat%20380024!3m2!1d23.035016799999998!2d72.6190421!5e0!3m2!1sen!2sin!4v1746698097335!5m2!1sen!2sin" width="100%" height="300" style="border:0; border-radius: 8px;" allowfullscreen="" loading="lazy"></iframe>
+        </div>
+    </div>
 </section>
 
 <footer>
-    <p>&copy; 2025 Jalaram Trading. All rights reserved.</p>
+    <p>&copy; 2025 Jay Jalaram Trading. All rights reserved.</p>
 </footer>
-
-<a class="whatsapp-button" href="https://wa.me/919327983137" target="_blank">💬</a>
 
 <script src="script.js"></script>
 </body>
 </html>
-
