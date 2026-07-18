@@ -238,11 +238,18 @@ function sendOrderToWhatsApp() {
     let totalPrice = 0;
     cart.forEach(item => {
         let rent = calculateRent(item);
-        let itemTotal = (item.price * item.quantity) + rent;
+        let baseTotal = item.price * item.quantity;
+        let itemTotal = baseTotal + rent;
         totalPrice += itemTotal;
         
-        let rentText = rent > 0 ? ` (+ ₹${rent} rent)` : ``;
-        orderText += `▪️ *${item.name}* (x${item.quantity}) - ₹${itemTotal}${rentText}%0A`;
+        orderText += `▪️ *${item.name}*%0A`;
+        orderText += `   Qty: ${item.quantity}%0A`;
+        orderText += `   Price: ${item.quantity} x ₹${item.price} = ₹${baseTotal}%0A`;
+        
+        if (rent > 0) {
+            orderText += `   Rent: ₹${rent}%0A`;
+        }
+        orderText += `   Subtotal: ₹${itemTotal}%0A%0A`;
     });
     
     orderText += `--------------------------%0A`;
