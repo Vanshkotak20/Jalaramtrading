@@ -1,21 +1,37 @@
-const initSqlJs = require('sql.js');
 const fs = require('fs');
 const path = require('path');
+require('dotenv').config();
 
-const dbPath = path.join(__dirname, 'database.sqlite');
+const isPg = process.env.DATABASE_URL && process.env.DATABASE_URL.startsWith('postgres');
+
 let dbInstance;
+let pgPool;
 
 async function initDB() {
-    const SQL = await initSqlJs();
-    if (fs.existsSync(dbPath)) {
-        const filebuffer = fs.readFileSync(dbPath);
-        dbInstance = new SQL.Database(filebuffer);
+    if (isPg) {
+        const { Pool } = require('pg');
+        pgPool = new Pool({
+            connectionString: process.env.DATABASE_URL,
+            ssl: { rejectUnauthorized: false }
+        });
+        console.log("Connected to PostgreSQL Database");
     } else {
-        dbInstance = new SQL.Database();
+        const initSqlJs = require('sql.js');
+        const dbPath = path.join(__dirname, 'database.sqlite');
+        const SQL = await initSqlJs();
+        if (fs.existsSync(dbPath)) {
+            const filebuffer = fs.readFileSync(dbPath);
+            dbInstance = new SQL.Database(filebuffer);
+        } else {
+            dbInstance = new SQL.Database();
+        }
+        console.log("Connected to Local SQLite Database");
     }
 }
 
 function saveDB() {
+    if (isPg) return; // Postgres saves automatically
+    const dbPath = path.join(__dirname, 'database.sqlite');
     const data = dbInstance.export();
     const buffer = Buffer.from(data);
     fs.writeFileSync(dbPath, buffer);
@@ -32,48 +48,70 @@ const db = {
             args = query.args || [];
         }
 
-        const stmt = dbInstance.prepare(sql);
-        const result = { rows: [], columns: [] };
-        
-        try {
-            if (args.length > 0) stmt.bind(args);
-            if (stmt.step()) {
-                result.columns = stmt.getColumnNames();
-                result.rows.push(stmt.get());
-                while (stmt.step()) {
-                    result.rows.push(stmt.get());
-                }
+        if (isPg) {
+            // Translate ? to $1, $2, etc for Postgres
+            let i = 1;
+            let pgSql = sql.replace(/\?/g, () => `$${i++}`);
+            
+            // Execute on Postgres
+            const res = await pgPool.query(pgSql, args);
+            
+            // Format result like sql.js format for backward compatibility
+            // sql.js format: { columns: ['col1', 'col2'], rows: [[val1, val2], ...] }
+            if (res.fields && res.rows) {
+                const columns = res.fields.map(f => f.name);
+                const rows = res.rows.map(r => columns.map(c => r[c]));
+                return { columns, rows };
             }
-        } catch (e) {
+            return { columns: [], rows: [] };
+        } else {
+            // SQLite
+            const stmt = dbInstance.prepare(sql);
+            const result = { rows: [], columns: [] };
+            
+            try {
+                if (args.length > 0) stmt.bind(args);
+                if (stmt.step()) {
+                    result.columns = stmt.getColumnNames();
+                    result.rows.push(stmt.get());
+                    while (stmt.step()) {
+                        result.rows.push(stmt.get());
+                    }
+                }
+            } catch (e) {
+                stmt.free();
+                throw e;
+            }
             stmt.free();
-            throw e;
-        }
-        stmt.free();
 
-        const upperSql = sql.toUpperCase();
-        if (upperSql.includes('INSERT') || upperSql.includes('UPDATE') || upperSql.includes('DELETE') || upperSql.includes('CREATE')) {
-            saveDB();
+            const upperSql = sql.toUpperCase();
+            if (upperSql.includes('INSERT') || upperSql.includes('UPDATE') || upperSql.includes('DELETE') || upperSql.includes('CREATE') || upperSql.includes('ALTER')) {
+                saveDB();
+            }
+            
+            return result;
         }
-        
-        return result;
     }
 };
 
 async function setup() {
     await initDB();
 
+    const idType = isPg ? "SERIAL PRIMARY KEY" : "INTEGER PRIMARY KEY AUTOINCREMENT";
+    const dateType = isPg ? "TIMESTAMP DEFAULT CURRENT_TIMESTAMP" : "DATETIME DEFAULT CURRENT_TIMESTAMP";
+
     await db.execute(`
         CREATE TABLE IF NOT EXISTS customers (
             phone TEXT PRIMARY KEY,
             name TEXT,
             last_known_address TEXT,
-            created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            created_at ${dateType}
         );
     `);
     
     await db.execute(`
         CREATE TABLE IF NOT EXISTS bills (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id ${idType},
             bill_number TEXT UNIQUE,
             customer_phone TEXT,
             customer_name_snapshot TEXT,
@@ -82,14 +120,15 @@ async function setup() {
             subtotal REAL,
             total_rent REAL,
             grand_total REAL,
-            date DATETIME DEFAULT CURRENT_TIMESTAMP,
-            payment_status TEXT DEFAULT 'unpaid'
+            date ${dateType},
+            payment_status TEXT DEFAULT 'unpaid',
+            amount_paid REAL DEFAULT 0
         );
     `);
     
     await db.execute(`
         CREATE TABLE IF NOT EXISTS products (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id ${idType},
             name TEXT,
             selling_price REAL,
             cost_price REAL DEFAULT 0,
@@ -101,27 +140,25 @@ async function setup() {
     
     await db.execute(`
         CREATE TABLE IF NOT EXISTS expenses (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            date DATETIME,
+            id ${idType},
+            date ${dateType},
             category TEXT,
             amount REAL,
             note TEXT
         );
     `);
     
-    // Migration: add amount_paid
-    try {
-        await db.execute('ALTER TABLE bills ADD COLUMN amount_paid REAL DEFAULT 0');
-        // Backfill existing
-        await db.execute('UPDATE bills SET amount_paid = grand_total WHERE payment_status = "paid"');
-        console.log('Migration: added amount_paid to bills');
-    } catch (e) {
-        // Ignore if column already exists
+    // Migration for SQLite backwards compatibility
+    if (!isPg) {
+        try {
+            await db.execute('ALTER TABLE bills ADD COLUMN amount_paid REAL DEFAULT 0');
+            await db.execute('UPDATE bills SET amount_paid = grand_total WHERE payment_status = "paid"');
+        } catch (e) {}
     }
     
     // Seed products
     const res = await db.execute('SELECT COUNT(*) as count FROM products');
-    const count = Number(res.rows[0][0]); // res.rows[0] is array of values
+    const count = Number(res.rows[0] ? res.rows[0][0] : 0);
     
     if (count === 0) {
         await db.execute({
