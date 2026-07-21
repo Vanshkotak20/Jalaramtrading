@@ -293,11 +293,8 @@ router.post('/bills', async (req, res) => {
             }
         }
 
-        // Generate Bill Number
-        const maxRes = await db.execute('SELECT MAX(id) as maxId FROM bills');
-        const maxRow = mapRow(maxRes);
-        const maxId = Number(maxRow ? maxRow.maxId : 0);
-        const billNumber = `JJT-${String(maxId + 1).padStart(4, '0')}`;
+        // Generate a temporary unique bill number to avoid race conditions on concurrent inserts
+        const tempBillNumber = `TEMP-${Date.now()}-${Math.floor(Math.random() * 100000)}`;
 
         const isPaid = payment_status === 'paid';
         const amount_paid = isPaid ? parseFloat(grand_total) : 0;
@@ -308,13 +305,21 @@ router.post('/bills', async (req, res) => {
                 items, subtotal, total_rent, grand_total, payment_status, amount_paid
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
             args: [
-                billNumber, phone || null, name || null, address || null,
+                tempBillNumber, phone || null, name || null, address || null,
                 items, parseFloat(subtotal), parseFloat(total_rent), parseFloat(grand_total), payment_status || 'unpaid', amount_paid
             ]
         });
 
         const insertRow = mapRow(insertRes);
         const billId = Number(insertRow.id);
+
+        // Update with the final sequential bill number using the reliable auto-incremented ID
+        const finalBillNumber = `JJT-${String(billId).padStart(4, '0')}`;
+        await db.execute({
+            sql: 'UPDATE bills SET bill_number = ? WHERE id = ?',
+            args: [finalBillNumber, billId]
+        });
+
         res.json({ success: true, billId: billId });
     } catch (err) {
         console.error(err);
