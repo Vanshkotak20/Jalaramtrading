@@ -152,7 +152,7 @@ async function setup() {
     if (!isPg) {
         try {
             await db.execute('ALTER TABLE bills ADD COLUMN amount_paid REAL DEFAULT 0');
-            await db.execute('UPDATE bills SET amount_paid = grand_total WHERE payment_status = "paid"');
+            await db.execute("UPDATE bills SET amount_paid = grand_total WHERE payment_status = 'paid'");
         } catch (e) {}
     }
     

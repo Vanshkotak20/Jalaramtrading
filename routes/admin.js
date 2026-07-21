@@ -56,7 +56,7 @@ router.get('/dashboard', async (req, res) => {
         const profit = revenue - cogs - totalExpenses;
 
         // Calculate top unpaid customers
-        const allUnpaidBillsRes = await db.execute('SELECT customer_phone, customer_name_snapshot, grand_total, amount_paid FROM bills WHERE payment_status != "paid"');
+        const allUnpaidBillsRes = await db.execute("SELECT customer_phone, customer_name_snapshot, grand_total, amount_paid FROM bills WHERE payment_status != 'paid'");
         const allUnpaidBills = mapRows(allUnpaidBillsRes);
         
         const dueByCustomer = {};
