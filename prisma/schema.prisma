@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./database.sqlite"
+}
+
+model Customer {
+  phone              String   @id
+  name               String?
+  last_known_address String?
+  created_at         DateTime @default(now())
+  bills              Bill[]
+}
+
+model Bill {
+  id                     Int      @id @default(autoincrement())
+  bill_number            String   @unique
+  customer_phone         String?
+  customer               Customer? @relation(fields: [customer_phone], references: [phone])
+  customer_name_snapshot String?
+  address_snapshot       String?
+  items                  String   // JSON string
+  subtotal               Float
+  total_rent             Float
+  grand_total            Float
+  date                   DateTime @default(now())
+  payment_status         String   @default("unpaid")
+}
+
+model Product {
+  id            Int     @id @default(autoincrement())
+  name          String
+  selling_price Float
+  cost_price    Float   @default(0)
+  unit          String
+  has_variants  Boolean @default(false)
+  variants      String? // JSON string
+}
+
+model Expense {
+  id       Int      @id @default(autoincrement())
+  date     DateTime
+  category String
+  amount   Float
+  note     String?
+}

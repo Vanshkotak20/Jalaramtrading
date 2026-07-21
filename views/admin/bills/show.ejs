@@ -1,0 +1,86 @@
+<%- include('../../partials/header') %>
+
+<div class="admin-card" id="printableArea" style="max-width: 800px; margin: 0 auto; background: #fff;">
+    <div style="text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 20px; margin-bottom: 20px;">
+        <h1 style="color: var(--primary-color); margin: 0;">Jay Jalaram Trading</h1>
+        <p style="margin: 5px 0;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
+        <p style="margin: 5px 0;">Phone: +91 9327983137</p>
+    </div>
+
+    <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+        <div>
+            <h3 style="margin-top: 0;">Bill To:</h3>
+            <p style="margin: 5px 0;"><strong><%= bill.customer_name_snapshot || 'Walk-in Customer' %></strong></p>
+            <p style="margin: 5px 0;">Phone: <%= bill.customer_phone || 'N/A' %></p>
+            <p style="margin: 5px 0;">Address: <%= bill.address_snapshot || 'N/A' %></p>
+        </div>
+        <div style="text-align: right;">
+            <h3 style="margin-top: 0; color: #666;">INVOICE</h3>
+            <p style="margin: 5px 0;"><strong>Bill No:</strong> <%= bill.bill_number %></p>
+            <p style="margin: 5px 0;"><strong>Date:</strong> <%= new Date(bill.date).toLocaleDateString() %></p>
+            <p style="margin: 5px 0;">
+                <strong>Status:</strong> 
+                <span style="text-transform: uppercase; font-weight: bold; color: <%= bill.payment_status === 'paid' ? 'green' : 'red' %>;">
+                    <%= bill.payment_status %>
+                </span>
+            </p>
+        </div>
+    </div>
+
+    <table class="table" style="width: 100%; border: 1px solid #eee;">
+        <thead style="background: var(--primary-color); color: #fff;">
+            <tr>
+                <th style="color: #fff;">Item Name</th>
+                <th style="color: #fff; text-align: right;">Qty</th>
+                <th style="color: #fff; text-align: right;">Rate (₹)</th>
+                <th style="color: #fff; text-align: right;">Rent (₹)</th>
+                <th style="color: #fff; text-align: right;">Total (₹)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% bill.parsedItems.forEach(item => { %>
+                <tr>
+                    <td><%= item.name %></td>
+                    <td style="text-align: right;"><%= item.quantity %></td>
+                    <td style="text-align: right;"><%= item.price.toFixed(2) %></td>
+                    <td style="text-align: right;"><%= (item.rent || 0).toFixed(2) %></td>
+                    <td style="text-align: right;"><%= ((item.price * item.quantity) + (item.rent || 0)).toFixed(2) %></td>
+                </tr>
+            <% }) %>
+        </tbody>
+        <tfoot style="background: #f9f9f9; font-weight: bold;">
+            <tr>
+                <td colspan="4" style="text-align: right;">Subtotal:</td>
+                <td style="text-align: right;">₹<%= bill.subtotal.toFixed(2) %></td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align: right;">Total Rent/Delivery:</td>
+                <td style="text-align: right;">₹<%= bill.total_rent.toFixed(2) %></td>
+            </tr>
+            <tr>
+                <td colspan="4" style="text-align: right; font-size: 1.2rem; color: var(--primary-color);">Grand Total:</td>
+                <td style="text-align: right; font-size: 1.2rem; color: var(--primary-color);">₹<%= bill.grand_total.toFixed(2) %></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div style="margin-top: 40px; text-align: center; color: #666; font-size: 0.9rem;">
+        <p>Thank you for your business!</p>
+    </div>
+</div>
+
+<div style="text-align: center; margin-top: 20px; margin-bottom: 40px;">
+    <button class="btn btn-secondary" onclick="window.print()">🖨️ Print Bill</button>
+    <a href="/admin/bills/new" class="btn btn-primary" style="margin-left: 10px;">Create Another Bill</a>
+</div>
+
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        header, .admin-nav, footer, button, a.btn { display: none !important; }
+        #printableArea, #printableArea * { visibility: visible; }
+        #printableArea { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 0; }
+    }
+</style>
+
+<%- include('../../partials/footer') %>

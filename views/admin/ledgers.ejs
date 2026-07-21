@@ -1,0 +1,314 @@
+<%- include('../partials/header') %>
+
+<div class="admin-card" id="ledger-search-card" style="margin-bottom: 20px;">
+    <h2>Ledgers</h2>
+    <p style="color: #666; margin-bottom: 15px;">Search for a customer by name or phone number to view their billing history and record payments.</p>
+    
+    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+        <input type="text" id="ledger-search" class="form-control" placeholder="Search by name or phone..." style="max-width: 400px;" onkeyup="searchCustomers()">
+    </div>
+    
+    <div id="search-results" style="display: none; background: #f9f9f9; padding: 10px; border-radius: 8px; border: 1px solid #ddd; max-width: 400px;">
+        <!-- Search results injected here -->
+    </div>
+</div>
+
+<div id="ledger-view" style="display: none;">
+    <div class="admin-card" id="printable-header" style="margin-bottom: 20px; background: #fdfbf7; border-left: 5px solid var(--primary-color); position: relative;">
+        <button class="btn btn-secondary no-print" onclick="window.print()" style="position: absolute; top: 20px; right: 20px;">🖨️ Print Ledger</button>
+        
+        <!-- Print Only Headers -->
+        <div class="print-only">
+            <div style="text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 20px; margin-bottom: 20px;">
+                <h1 style="color: var(--primary-color); margin: 0;">Jay Jalaram Trading</h1>
+                <p style="margin: 5px 0;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
+                <p style="margin: 5px 0;">Phone: +91 9327983137</p>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+                <div>
+                    <h3 style="margin-top: 0;">Statement To:</h3>
+                    <p style="margin: 5px 0;"><strong id="print-ledger-name"></strong></p>
+                    <p style="margin: 5px 0;">Phone: <span id="print-ledger-phone"></span></p>
+                </div>
+                <div style="text-align: right;">
+                    <h3 style="margin-top: 0; color: #666;">STATEMENT</h3>
+                    <p style="margin: 5px 0;"><strong>Date:</strong> <span id="print-date"></span></p>
+                    <p style="margin: 5px 0;"><strong>Unpaid Bills:</strong> <span id="print-unpaid-count" style="color: red; font-weight: bold;">0</span></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="no-print">
+            <h2 id="ledger-name" style="margin-top: 0;"></h2>
+            <p style="color: #666; margin-top: 5px; font-size: 1.1rem;" id="ledger-phone"></p>
+        </div>
+        
+        <div style="display: flex; gap: 40px; margin-top: 20px;">
+            <div class="no-print">
+                <span style="display: block; color: #666; font-size: 0.9rem; text-transform: uppercase;">Total Paid</span>
+                <strong id="ledger-total-paid" style="font-size: 2rem; color: green;">₹0.00</strong>
+            </div>
+            <div>
+                <span style="display: block; color: #666; font-size: 0.9rem; text-transform: uppercase;">Total Due</span>
+                <strong id="ledger-total-due" style="font-size: 2rem; color: red;">₹0.00</strong>
+            </div>
+            <div class="no-print" style="margin-left: auto;">
+                <span style="display: block; color: #666; font-size: 0.9rem; text-transform: uppercase;">Unpaid Bills</span>
+                <strong id="ledger-unpaid-count" style="font-size: 2rem; color: #ff9800;">0</strong>
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0;">Billing History</h3>
+            <div>
+                <select id="ledger-filter" class="form-control no-print" onchange="renderBills()" style="width: auto;">
+                    <option value="unpaid">Unpaid & Partial</option>
+                    <option value="paid">Paid Only</option>
+                    <option value="all">All Bills</option>
+                </select>
+            </div>
+        </div>
+        
+        <table class="table" style="width: 100%; border: 1px solid #eee;">
+            <thead class="print-thead" style="background: var(--primary-color); color: #fff;">
+                <tr>
+                    <th style="color: #fff;">Bill #</th>
+                    <th style="color: #fff;">Date</th>
+                    <th style="color: #fff;">Address</th>
+                    <th style="color: #fff;">Items</th>
+                    <th style="color: #fff; text-align: right;">Bill Amount (₹)</th>
+                    <th style="color: #fff; text-align: right;">Paid (₹)</th>
+                    <th style="color: #fff; text-align: right;">Due (₹)</th>
+                    <th style="color: #fff;">Status</th>
+                    <th class="no-print" style="color: #fff;">Action</th>
+                </tr>
+            </thead>
+            <tbody id="ledger-bills-body">
+                <!-- Bills injected here -->
+            </tbody>
+        </table>
+        
+        <div class="print-only" style="margin-top: 40px; text-align: center; color: #666; font-size: 0.9rem;">
+            <p>Thank you for your business!</p>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentCustomer = null;
+let currentBills = [];
+
+async function searchCustomers() {
+    const query = document.getElementById('ledger-search').value.trim();
+    const resultsDiv = document.getElementById('search-results');
+    
+    if (query.length < 2) {
+        resultsDiv.style.display = 'none';
+        return;
+    }
+    
+    try {
+        const res = await fetch(`/admin/api/customers/search_all?query=${encodeURIComponent(query)}`);
+        const data = await res.json();
+        
+        if (data.customers && data.customers.length > 0) {
+            resultsDiv.innerHTML = data.customers.map(c => `
+                <div style="padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="loadLedger('${c.phone}')" class="search-row">
+                    <strong>${c.name || 'Unknown Name'}</strong>
+                    <span style="color: #666; font-size: 0.9rem;">${c.phone}</span>
+                </div>
+            `).join('');
+            resultsDiv.style.display = 'block';
+        } else {
+            resultsDiv.innerHTML = '<div style="padding: 10px; color: #666;">No customers found.</div>';
+            resultsDiv.style.display = 'block';
+        }
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+async function loadLedger(phone) {
+    document.getElementById('search-results').style.display = 'none';
+    document.getElementById('ledger-search').value = '';
+    
+    try {
+        const res = await fetch(`/admin/api/ledgers/${encodeURIComponent(phone)}`);
+        const data = await res.json();
+        
+        if (data.error) {
+            alert(data.error);
+            return;
+        }
+        
+        currentCustomer = data.customer;
+        currentBills = data.bills;
+        
+        document.getElementById('ledger-name').innerText = currentCustomer.name || 'Walk-in Customer';
+        document.getElementById('ledger-phone').innerText = currentCustomer.phone;
+        
+        document.getElementById('print-ledger-name').innerText = currentCustomer.name || 'Walk-in Customer';
+        document.getElementById('print-ledger-phone').innerText = currentCustomer.phone;
+        document.getElementById('print-date').innerText = new Date().toLocaleDateString();
+        
+        renderBills();
+        document.getElementById('ledger-view').style.display = 'block';
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+function renderBills() {
+    const tbody = document.getElementById('ledger-bills-body');
+    const filter = document.getElementById('ledger-filter').value;
+    
+    let totalPaid = 0;
+    let totalDue = 0;
+    let unpaidCount = 0;
+    
+    // First, calculate totals across ALL bills
+    currentBills.forEach(b => {
+        totalPaid += Number(b.amount_paid || 0);
+        const due = Number(b.grand_total) - Number(b.amount_paid || 0);
+        if (due > 0) {
+            totalDue += due;
+            unpaidCount++;
+        }
+    });
+    
+    document.getElementById('ledger-total-paid').innerText = `₹${totalPaid.toFixed(2)}`;
+    document.getElementById('ledger-total-due').innerText = `₹${totalDue.toFixed(2)}`;
+    document.getElementById('ledger-unpaid-count').innerText = unpaidCount;
+    document.getElementById('print-unpaid-count').innerText = unpaidCount;
+    
+    // Then filter for display
+    const filtered = currentBills.filter(b => {
+        const status = b.payment_status || 'unpaid';
+        if (filter === 'all') return true;
+        if (filter === 'paid' && status === 'paid') return true;
+        if (filter === 'unpaid' && (status === 'unpaid' || status === 'partial')) return true;
+        return false;
+    });
+    
+    tbody.innerHTML = filtered.map(b => {
+        const grandTotal = Number(b.grand_total);
+        const amountPaid = Number(b.amount_paid || 0);
+        const amountDue = grandTotal - amountPaid;
+        
+        let statusHtml = '';
+        if (b.payment_status === 'paid') statusHtml = '<span style="color: green; font-weight: bold;">PAID</span>';
+        else if (b.payment_status === 'partial') statusHtml = '<span style="color: orange; font-weight: bold;">PARTIAL</span>';
+        else statusHtml = '<span style="color: red; font-weight: bold;">UNPAID</span>';
+        
+        let actionHtml = '';
+        if (amountDue > 0) {
+            actionHtml = `
+                <div style="display: flex; gap: 5px; align-items: center;" class="no-print">
+                    <input type="number" id="pay-input-${b.id}" class="form-control" placeholder="₹" style="width: 80px; padding: 5px;">
+                    <button onclick="recordPayment(${b.id})" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.9rem;">Add</button>
+                </div>
+            `;
+        }
+        
+        let itemsHtml = '-';
+        try {
+            const parsedItems = JSON.parse(b.items || '[]');
+            if (parsedItems.length > 0) {
+                itemsHtml = '<ul style="margin: 0; padding-left: 20px; font-size: 0.9rem; color: #555;">' + 
+                    parsedItems.map(i => `<li>${i.name} (x${i.quantity})</li>`).join('') + 
+                    '</ul>';
+            }
+        } catch(e) {}
+        
+        return `
+            <tr>
+                <td><a href="/admin/bills/${b.id}" style="color: var(--primary-color); font-weight: bold;">${b.bill_number}</a></td>
+                <td>${new Date(b.date).toLocaleDateString()}</td>
+                <td>${b.address_snapshot || '-'}</td>
+                <td>${itemsHtml}</td>
+                <td style="text-align: right;">₹${grandTotal.toFixed(2)}</td>
+                <td style="text-align: right;">₹${amountPaid.toFixed(2)}</td>
+                <td style="color: red; font-weight: bold; text-align: right;">₹${amountDue.toFixed(2)}</td>
+                <td>${statusHtml}</td>
+                <td class="no-print">${actionHtml}</td>
+            </tr>
+        `;
+    }).join('');
+    
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align: center; color: #666; padding: 20px;">No bills match this filter.</td></tr>';
+    }
+}
+
+async function recordPayment(billId) {
+    const input = document.getElementById(`pay-input-${billId}`);
+    const amount = parseFloat(input.value);
+    
+    if (!amount || amount <= 0) {
+        alert("Please enter a valid payment amount.");
+        return;
+    }
+    
+    if (!confirm(`Are you sure you want to record a payment of ₹${amount} for this bill?`)) {
+        return;
+    }
+    
+    try {
+        const res = await fetch(`/admin/bills/${billId}/pay`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ amount })
+        });
+        const data = await res.json();
+        
+        if (data.success) {
+            // Update local state without full reload
+            const bill = currentBills.find(b => b.id === billId);
+            if (bill) {
+                bill.amount_paid = data.newPaid;
+                bill.payment_status = data.newStatus;
+            }
+            renderBills();
+        } else {
+            alert(data.error || "Failed to record payment");
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Server error occurred.");
+    }
+}
+
+// Auto-load if phone is in query params
+window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const phone = params.get('phone');
+    if (phone) {
+        loadLedger(phone);
+    }
+});
+</script>
+
+<style>
+.search-row:hover {
+    background-color: #f1f1f1;
+}
+
+.print-only {
+    display: none;
+}
+
+@media print {
+    body * { visibility: hidden; }
+    header, .admin-nav, footer, .no-print, #ledger-search-card { display: none !important; }
+    #ledger-view, #ledger-view * { visibility: visible; }
+    #ledger-view { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 0; }
+    .admin-card { box-shadow: none !important; border: none; margin-bottom: 20px; background: transparent !important; }
+    .print-only { display: block !important; }
+    .print-thead { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .table td, .table th { border: 1px solid #ddd; padding: 8px; }
+}
+</style>
+
+<%- include('../partials/footer') %>

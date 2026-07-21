@@ -1,0 +1,339 @@
+<%- include('../../partials/header') %>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    
+    <!-- Left Column: Customer & Item Selection -->
+    <div>
+        <div class="admin-card">
+            <h3>Customer Details</h3>
+            <div class="form-group">
+                <label>Phone Number (Primary)</label>
+                <input type="tel" id="customer-phone" class="form-control" placeholder="Enter phone to search..." onblur="searchCustomer()">
+                <small id="customer-status" style="color: green; display: none;">Existing customer found!</small>
+            </div>
+            <div class="form-group">
+                <label>Name</label>
+                <input type="text" id="customer-name" class="form-control" placeholder="Customer Name">
+            </div>
+            <div class="form-group">
+                <label>Delivery Address</label>
+                <textarea id="customer-address" class="form-control" rows="2" placeholder="Address for this specific bill"></textarea>
+                <small>Last known: <a href="#" id="last-address-link" onclick="useLastAddress(event)" style="display: none; color: var(--primary-color);"></a></small>
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <h3>Add Item</h3>
+            <div class="form-group">
+                <label>Select Product</label>
+                <select id="product-select" class="form-control" onchange="handleProductSelect()">
+                    <option value="">-- Choose Product --</option>
+                    <% products.forEach(p => { %>
+                        <option value='<%= JSON.stringify(p) %>'><%= p.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            
+            <div class="form-group" id="variant-group" style="display: none;">
+                <label>Select Variant / Load</label>
+                <select id="variant-select" class="form-control"></select>
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label>Quantity</label>
+                    <input type="number" id="item-qty" class="form-control" value="1" min="1">
+                </div>
+                <div style="flex: 1;">
+                    <label>&nbsp;</label>
+                    <button onclick="addItem()" class="btn btn-secondary" style="width: 100%;">Add to Bill</button>
+                </div>
+            </div>
+            
+            <hr>
+            <h4>Custom Item</h4>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <input type="text" id="custom-name" class="form-control" placeholder="Item Name">
+                <input type="number" id="custom-price" class="form-control" placeholder="Price" style="width: 100px;">
+                <input type="number" id="custom-rent" class="form-control" placeholder="Rent" style="width: 100px;">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="custom-qty" class="form-control" value="1" min="1" style="width: 100px;">
+                <button onclick="addCustomItem()" class="btn btn-secondary" style="flex: 1;">Add Custom Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Bill Summary -->
+    <div>
+        <div class="admin-card" style="position: sticky; top: 80px;">
+            <h3>Current Bill Summary</h3>
+            
+            <table class="table" style="font-size: 0.9rem;">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Rate</th>
+                        <th>Rent</th>
+                        <th>Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="bill-items-body">
+                    <!-- Items injected here -->
+                </tbody>
+            </table>
+            
+            <div style="margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <strong>Subtotal:</strong> <span id="bill-subtotal">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <strong>Total Rent:</strong> <span id="bill-rent">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.3rem; color: var(--primary-color);">
+                    <strong>Grand Total:</strong> <strong id="bill-grand">₹0.00</strong>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Payment Status</label>
+                    <select id="payment-status" class="form-control">
+                        <option value="unpaid">Unpaid</option>
+                        <option value="paid">Paid</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button onclick="saveBill()" class="btn btn-primary" style="width: 100%; margin-top: 10px; font-size: 1.1rem; padding: 12px;">Save Bill</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentCustomer = null;
+    let billItems = [];
+
+    async function searchCustomer() {
+        const phone = document.getElementById('customer-phone').value.trim();
+        const statusEl = document.getElementById('customer-status');
+        const linkEl = document.getElementById('last-address-link');
+        
+        if (phone.length >= 10) {
+            try {
+                const res = await fetch(`/admin/api/customers/search?phone=${encodeURIComponent(phone)}`);
+                const data = await res.json();
+                
+                if (data.found) {
+                    currentCustomer = data.customer;
+                    document.getElementById('customer-name').value = currentCustomer.name || '';
+                    statusEl.style.display = 'block';
+                    
+                    if (currentCustomer.last_known_address) {
+                        linkEl.textContent = currentCustomer.last_known_address;
+                        linkEl.style.display = 'inline';
+                    }
+                } else {
+                    statusEl.style.display = 'none';
+                    linkEl.style.display = 'none';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+    }
+
+    function useLastAddress(e) {
+        e.preventDefault();
+        if (currentCustomer && currentCustomer.last_known_address) {
+            document.getElementById('customer-address').value = currentCustomer.last_known_address;
+        }
+    }
+
+    function handleProductSelect() {
+        const select = document.getElementById('product-select');
+        const val = select.value;
+        const variantGroup = document.getElementById('variant-group');
+        const variantSelect = document.getElementById('variant-select');
+        
+        variantSelect.innerHTML = '';
+        
+        if (!val) {
+            variantGroup.style.display = 'none';
+            return;
+        }
+
+        const product = JSON.parse(val);
+        
+        if (product.has_variants && product.variants) {
+            const variants = JSON.parse(product.variants);
+            variants.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = JSON.stringify(v);
+                opt.text = `${v.label} (₹${v.price} + ₹${v.rent} rent)`;
+                variantSelect.appendChild(opt);
+            });
+            variantGroup.style.display = 'block';
+        } else {
+            variantGroup.style.display = 'none';
+        }
+    }
+
+    function calculateBricksRent(qty) {
+        let rent = 0;
+        let blocksOf500 = Math.floor(qty / 500);
+        rent += blocksOf500 * 300;
+        let remainder = qty % 500;
+        if (remainder > 0) {
+            if (remainder < 250) rent += 150;
+            else rent += 200;
+        }
+        return rent;
+    }
+
+    function addItem() {
+        const select = document.getElementById('product-select');
+        if (!select.value) return;
+        
+        const product = JSON.parse(select.value);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+        
+        let itemName = product.name;
+        let itemPrice = product.selling_price;
+        let itemRent = 0;
+        let costPrice = product.cost_price;
+        
+        if (product.has_variants) {
+            const variantSelect = document.getElementById('variant-select');
+            if (!variantSelect.value) return;
+            const variant = JSON.parse(variantSelect.value);
+            itemName = `${product.name} - ${variant.label}`;
+            itemPrice = variant.price;
+            itemRent = variant.rent * qty;
+        } else if (product.name.toLowerCase().includes('brick')) {
+            itemRent = calculateBricksRent(qty);
+        }
+
+        billItems.push({
+            name: itemName,
+            price: itemPrice,
+            rent: itemRent,
+            cost_price: costPrice,
+            quantity: qty
+        });
+        
+        renderBill();
+        
+        // Reset qty
+        document.getElementById('item-qty').value = 1;
+        if (product.name.toLowerCase().includes('brick')) {
+            document.getElementById('item-qty').value = 50;
+        }
+    }
+
+    function addCustomItem() {
+        const name = document.getElementById('custom-name').value;
+        const price = parseFloat(document.getElementById('custom-price').value) || 0;
+        const rent = parseFloat(document.getElementById('custom-rent').value) || 0;
+        const qty = parseInt(document.getElementById('custom-qty').value) || 1;
+        
+        if (!name) return;
+        
+        billItems.push({
+            name: name,
+            price: price,
+            rent: rent * qty,
+            cost_price: 0,
+            quantity: qty
+        });
+        
+        renderBill();
+        
+        document.getElementById('custom-name').value = '';
+        document.getElementById('custom-price').value = '';
+        document.getElementById('custom-rent').value = '';
+        document.getElementById('custom-qty').value = 1;
+    }
+
+    function removeItem(index) {
+        billItems.splice(index, 1);
+        renderBill();
+    }
+
+    function renderBill() {
+        const tbody = document.getElementById('bill-items-body');
+        tbody.innerHTML = '';
+        
+        let subtotal = 0;
+        let totalRent = 0;
+        
+        billItems.forEach((item, index) => {
+            const itemTotal = (item.price * item.quantity);
+            subtotal += itemTotal;
+            totalRent += item.rent;
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.quantity}</td>
+                <td>₹${item.price.toFixed(2)}</td>
+                <td>₹${item.rent.toFixed(2)}</td>
+                <td>₹${(itemTotal + item.rent).toFixed(2)}</td>
+                <td><button onclick="removeItem(${index})" style="color: red; border: none; background: none; cursor: pointer;">&times;</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        document.getElementById('bill-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
+        document.getElementById('bill-rent').innerText = `₹${totalRent.toFixed(2)}`;
+        document.getElementById('bill-grand').innerText = `₹${(subtotal + totalRent).toFixed(2)}`;
+    }
+
+    async function saveBill() {
+        if (billItems.length === 0) {
+            alert('Add at least one item to the bill.');
+            return;
+        }
+        
+        const phone = document.getElementById('customer-phone').value.trim();
+        const name = document.getElementById('customer-name').value.trim();
+        const address = document.getElementById('customer-address').value.trim();
+        
+        let subtotal = 0;
+        let totalRent = 0;
+        billItems.forEach(i => {
+            subtotal += i.price * i.quantity;
+            totalRent += i.rent;
+        });
+        
+        const payment_status = document.getElementById('payment-status').value;
+
+        const payload = {
+            phone, name, address,
+            items: JSON.stringify(billItems),
+            subtotal,
+            total_rent: totalRent,
+            grand_total: subtotal + totalRent,
+            payment_status
+        };
+        
+        try {
+            const res = await fetch('/admin/bills', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                window.location.href = `/admin/bills/${data.billId}`;
+            } else {
+                alert('Failed to save bill.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Error saving bill.');
+        }
+    }
+</script>
+
+<%- include('../../partials/footer') %>

@@ -278,3 +278,5 @@ function sendOrderToWhatsApp() {
     
     window.open(whatsappUrl, '_blank');
 }
+
+
