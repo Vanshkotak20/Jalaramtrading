@@ -13,11 +13,16 @@
 <header>
     <div class="header-container">
         <h1>Jay Jalaram Trading</h1>
-        <nav>
-            <a href="#about">About Us</a>
-            <a href="#products">Products</a>
-            <a href="#delivery">Delivery</a>
-            <a href="#contact">Contact</a>
+        <div class="mobile-menu-btn" onclick="toggleMenu()">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <nav id="nav-menu">
+            <a href="#about" onclick="closeMenu()">About Us</a>
+            <a href="#products" onclick="closeMenu()">Products</a>
+            <a href="#delivery" onclick="closeMenu()">Delivery</a>
+            <a href="#contact" onclick="closeMenu()">Contact</a>
             <a href="/admin/login" style="color: var(--secondary-color); font-weight: bold;">Admin</a>
         </nav>
         <button id="cart-toggle-btn" class="cart-toggle-btn" onclick="toggleCart()">

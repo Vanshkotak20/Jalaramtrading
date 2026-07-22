@@ -451,21 +451,119 @@ footer {
     font-size: 0.9rem;
 }
 
+/* Mobile Menu Button */
+.mobile-menu-btn {
+    display: none;
+    flex-direction: column;
+    cursor: pointer;
+    gap: 5px;
+    padding: 5px;
+    background: transparent;
+    border: none;
+}
+.mobile-menu-btn span {
+    width: 25px;
+    height: 3px;
+    background-color: var(--text-light);
+    transition: var(--transition);
+    border-radius: 2px;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .about-grid, .contact-grid {
         grid-template-columns: 1fr;
+        gap: 20px;
     }
     
     .hero h2 {
         font-size: 2rem;
     }
     
+    .hero {
+        padding: 80px 20px;
+    }
+    
     .header-container {
-        flex-direction: column;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    
+    .mobile-menu-btn {
+        display: flex;
+        order: 2;
+    }
+    
+    header h1 {
+        font-size: 1.3rem;
+        order: 1;
+        flex: 1;
+    }
+    
+    .cart-toggle-btn {
+        order: 3;
+        font-size: 0.9rem;
+        padding: 6px 12px;
     }
     
     nav {
-        margin: 10px 0;
+        display: none;
+        width: 100%;
+        flex-direction: column;
+        order: 4;
+        background: var(--primary-color);
+        padding: 10px 0;
+        margin-top: 10px;
+        border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    
+    nav.show-menu {
+        display: flex;
+    }
+    
+    nav a {
+        padding: 10px 20px;
+        margin: 0;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+        text-align: center;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    nav a:last-child {
+        border-bottom: none;
+    }
+
+    .container {
+        padding: 40px 15px;
+    }
+
+    .product-card h3 {
+        font-size: 1.2rem;
+    }
+
+    .product-card .price {
+        font-size: 1.1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero h2 {
+        font-size: 1.5rem;
+    }
+    
+    .hero p {
+        font-size: 1rem;
+    }
+    
+    h2 {
+        font-size: 1.8rem;
+    }
+    
+    .cart-modal {
+        width: 95%;
+        padding: 15px;
     }
 }

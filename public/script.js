@@ -279,4 +279,13 @@ function sendOrderToWhatsApp() {
     window.open(whatsappUrl, '_blank');
 }
 
+// Mobile Menu Functions
+function toggleMenu() {
+    const navMenu = document.getElementById('nav-menu');
+    navMenu.classList.toggle('show-menu');
+}
 
+function closeMenu() {
+    const navMenu = document.getElementById('nav-menu');
+    navMenu.classList.remove('show-menu');
+}
