@@ -20,37 +20,59 @@
                 <textarea id="customer-address" class="form-control" rows="2" placeholder="Address for this specific bill"></textarea>
                 <small>Last known: <a href="#" id="last-address-link" onclick="useLastAddress(event)" style="display: none; color: var(--primary-color);"></a></small>
             </div>
+            <div class="form-group" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 12px;">
+                <label style="font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+                    <span>Bill Date (Customize Date)</span>
+                    <span style="font-size: 0.75rem; color: #666; font-weight: normal;">Default: Today</span>
+                </label>
+                <input type="datetime-local" id="bill-date" class="form-control" style="margin-top: 5px;">
+            </div>
         </div>
 
         <div class="admin-card">
-            <h3>Add Item</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 style="margin: 0;">Add Item</h3>
+                <a href="/admin/products" target="_blank" style="font-size: 0.85rem; color: var(--primary-color); font-weight: 600; text-decoration: none;">⚙️ Product & Price Settings</a>
+            </div>
+
             <div class="form-group">
                 <label>Select Product</label>
                 <select id="product-select" class="form-control" onchange="handleProductSelect()">
                     <option value="">-- Choose Product --</option>
                     <% products.forEach(p => { %>
-                        <option value='<%= JSON.stringify(p) %>'><%= p.name %></option>
+                        <option value='<%= JSON.stringify(p) %>' data-id="<%= p.id %>"><%= p.name %></option>
                     <% }) %>
                 </select>
             </div>
             
             <div class="form-group" id="variant-group" style="display: none;">
                 <label>Select Variant / Load</label>
-                <select id="variant-select" class="form-control"></select>
+                <select id="variant-select" class="form-control" onchange="handleVariantSelect()"></select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: 600;">Selling Price (₹)</label>
+                    <input type="number" step="0.01" id="item-override-price" class="form-control" placeholder="Rate">
+                </div>
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: 600;">Delivery Rent / भाड़ा (₹)</label>
+                    <input type="number" step="0.01" id="item-override-rent" class="form-control" placeholder="Rent">
+                </div>
             </div>
 
             <div class="form-group" style="display: flex; gap: 10px;">
                 <div style="flex: 1;">
-                    <label>Quantity</label>
-                    <input type="number" id="item-qty" class="form-control" value="1" min="1">
+                    <label style="font-size: 0.85rem; font-weight: 600;">Quantity</label>
+                    <input type="number" id="item-qty" class="form-control" value="1" min="1" onchange="recalculateItemPriceRent()">
                 </div>
                 <div style="flex: 1;">
                     <label>&nbsp;</label>
-                    <button onclick="addItem()" class="btn btn-secondary" style="width: 100%;">Add to Bill</button>
+                    <button onclick="addItem()" class="btn btn-primary" style="width: 100%;">+ Add to Bill</button>
                 </div>
             </div>
             
-            <hr>
+            <hr style="margin: 20px 0;">
             <h4>Custom Item</h4>
             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
                 <input type="text" id="custom-name" class="form-control" placeholder="Item Name">
@@ -154,15 +176,20 @@
         const val = select.value;
         const variantGroup = document.getElementById('variant-group');
         const variantSelect = document.getElementById('variant-select');
+        const priceInput = document.getElementById('item-override-price');
+        const rentInput = document.getElementById('item-override-rent');
         
         variantSelect.innerHTML = '';
         
         if (!val) {
             variantGroup.style.display = 'none';
+            priceInput.value = '';
+            rentInput.value = '';
             return;
         }
 
         const product = JSON.parse(val);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
         
         if (product.has_variants && product.variants) {
             const variants = JSON.parse(product.variants);
@@ -173,8 +200,66 @@
                 variantSelect.appendChild(opt);
             });
             variantGroup.style.display = 'block';
+            handleVariantSelect();
         } else {
             variantGroup.style.display = 'none';
+            priceInput.value = product.selling_price || 0;
+            if (product.name.toLowerCase().includes('brick')) {
+                rentInput.value = calculateBricksRent(qty);
+            } else {
+                rentInput.value = 0;
+            }
+        }
+    }
+
+    function handleVariantSelect() {
+        const variantSelect = document.getElementById('variant-select');
+        const priceInput = document.getElementById('item-override-price');
+        const rentInput = document.getElementById('item-override-rent');
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+
+        if (variantSelect.value) {
+            const v = JSON.parse(variantSelect.value);
+            priceInput.value = v.price || 0;
+            rentInput.value = (v.rent || 0) * qty;
+        }
+    }
+
+    function recalculateItemPriceRent() {
+        const select = document.getElementById('product-select');
+        if (!select.value) return;
+        const product = JSON.parse(select.value);
+        if (product.has_variants) {
+            handleVariantSelect();
+        } else if (product.name.toLowerCase().includes('brick')) {
+            const qty = parseInt(document.getElementById('item-qty').value) || 1;
+            document.getElementById('item-override-rent').value = calculateBricksRent(qty);
+        }
+    }
+
+    function selectShortcut(productId, variantLabel) {
+        const select = document.getElementById('product-select');
+        for (let i = 0; i < select.options.length; i++) {
+            const opt = select.options[i];
+            if (!opt.value) continue;
+            const p = JSON.parse(opt.value);
+            if (p.id == productId) {
+                select.selectedIndex = i;
+                handleProductSelect();
+                if (variantLabel && p.has_variants) {
+                    const varSelect = document.getElementById('variant-select');
+                    for (let j = 0; j < varSelect.options.length; j++) {
+                        const vOpt = varSelect.options[j];
+                        const v = JSON.parse(vOpt.value);
+                        if (v.label === variantLabel) {
+                            varSelect.selectedIndex = j;
+                            handleVariantSelect();
+                            break;
+                        }
+                    }
+                }
+                break;
+            }
         }
     }
 
@@ -198,8 +283,6 @@
         const qty = parseInt(document.getElementById('item-qty').value) || 1;
         
         let itemName = product.name;
-        let itemPrice = product.selling_price;
-        let itemRent = 0;
         let costPrice = product.cost_price;
         
         if (product.has_variants) {
@@ -207,11 +290,13 @@
             if (!variantSelect.value) return;
             const variant = JSON.parse(variantSelect.value);
             itemName = `${product.name} - ${variant.label}`;
-            itemPrice = variant.price;
-            itemRent = variant.rent * qty;
-        } else if (product.name.toLowerCase().includes('brick')) {
-            itemRent = calculateBricksRent(qty);
         }
+
+        const priceInput = document.getElementById('item-override-price');
+        const rentInput = document.getElementById('item-override-rent');
+
+        const itemPrice = parseFloat(priceInput.value) || 0;
+        const itemRent = parseFloat(rentInput.value) || 0;
 
         billItems.push({
             name: itemName,
@@ -223,11 +308,12 @@
         
         renderBill();
         
-        // Reset qty
+        // Reset inputs
+        select.selectedIndex = 0;
+        document.getElementById('variant-group').style.display = 'none';
+        priceInput.value = '';
+        rentInput.value = '';
         document.getElementById('item-qty').value = 1;
-        if (product.name.toLowerCase().includes('brick')) {
-            document.getElementById('item-qty').value = 50;
-        }
     }
 
     function addCustomItem() {
@@ -294,9 +380,18 @@
             return;
         }
         
+        // Set default bill-date input to current local date/time if not already selected
+        const dateInput = document.getElementById('bill-date');
+        if (!dateInput.value) {
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            dateInput.value = now.toISOString().slice(0, 16);
+        }
+
         const phone = document.getElementById('customer-phone').value.trim();
         const name = document.getElementById('customer-name').value.trim();
         const address = document.getElementById('customer-address').value.trim();
+        const custom_date = document.getElementById('bill-date').value;
         
         let subtotal = 0;
         let totalRent = 0;
@@ -313,7 +408,8 @@
             subtotal,
             total_rent: totalRent,
             grand_total: subtotal + totalRent,
-            payment_status
+            payment_status,
+            custom_date
         };
         
         try {
@@ -334,6 +430,16 @@
             alert('Error saving bill.');
         }
     }
+
+    // Initialize default bill-date on page load
+    document.addEventListener('DOMContentLoaded', () => {
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        const dateEl = document.getElementById('bill-date');
+        if (dateEl && !dateEl.value) {
+            dateEl.value = now.toISOString().slice(0, 16);
+        }
+    });
 </script>
 
 <%- include('../../partials/footer') %>

@@ -1,15 +1,26 @@
 <%- include('../partials/header') %>
 
-<div class="admin-card" style="display: flex; justify-content: space-between; align-items: center;">
+<div class="admin-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
     <h2>Dashboard Reports</h2>
-    <form action="/admin/dashboard" method="GET" style="display: flex; gap: 10px; align-items: center;">
-        <label for="period">Period:</label>
-        <select name="period" id="period" class="form-control" style="width: auto;" onchange="this.form.submit()">
-            <option value="daily" <%= period === 'daily' ? 'selected' : '' %>>Today</option>
-            <option value="weekly" <%= period === 'weekly' ? 'selected' : '' %>>Last 7 Days</option>
-            <option value="monthly" <%= period === 'monthly' ? 'selected' : '' %>>Last 30 Days</option>
-        </select>
-    </form>
+    <div style="display: flex; gap: 15px; align-items: center;">
+        <form action="/admin/dashboard" method="GET" style="display: flex; gap: 10px; align-items: center; margin: 0;">
+            <label for="period" style="font-weight: 500;">Period:</label>
+            <select name="period" id="period" class="form-control" style="width: auto;" onchange="this.form.submit()">
+                <option value="daily" <%= period === 'daily' ? 'selected' : '' %>>Today</option>
+                <option value="weekly" <%= period === 'weekly' ? 'selected' : '' %>>Last 7 Days</option>
+                <option value="monthly" <%= period === 'monthly' ? 'selected' : '' %>>Last 30 Days</option>
+            </select>
+        </form>
+        <form action="/admin/dashboard/clean" method="POST" onsubmit="return confirm('क्या आप निश्चित रूप से Dashboard clean करना चाहते हैं? इससे Revenue, COGS, Expenses और Net Profit सभी ₹0.00 हो जाएंगे।');" style="margin: 0;">
+            <button type="submit" class="btn" style="background-color: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px; font-weight: 500; font-size: 0.9rem; transition: background-color 0.2s ease;">
+                <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                    <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                    <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                </svg>
+                Clean Dashboard
+            </button>
+        </form>
+    </div>
 </div>
 
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px;">

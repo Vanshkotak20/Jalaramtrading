@@ -1,79 +1,333 @@
 <%- include('../partials/header') %>
 
 <div class="admin-card">
-    <h2>Manage Products & Pricing</h2>
-    <p>Update selling and cost prices. (Cost prices are used to calculate profit).</p>
-    
-    <table class="table">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Product Name</th>
-                <th>Selling Price (₹)</th>
-                <th>Cost Price (₹)</th>
-                <th>Unit</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody>
-            <% products.forEach(p => { %>
-                <tr>
-                    <form action="/admin/products/update/<%= p.id %>" method="POST">
-                        <td><%= p.id %></td>
-                        <td>
-                            <% if (p.has_variants) { %>
-                                <strong><%= p.name %></strong>
-                                <input type="hidden" name="name" value="<%= p.name %>">
-                                <br><small style="color:#666;">(Has variants - name edit not supported in MVP)</small>
-                            <% } else { %>
-                                <input type="text" name="name" class="form-control" value="<%= p.name %>" style="width: 150px;">
-                            <% } %>
-                        </td>
-                        <td>
-                            <% if (p.has_variants) { %>
-                                N/A (Variant pricing)
-                                <input type="hidden" name="selling_price" value="<%= p.selling_price %>">
-                            <% } else { %>
-                                <input type="number" step="0.01" name="selling_price" class="form-control" value="<%= p.selling_price %>" style="width: 100px;">
-                            <% } %>
-                        </td>
-                        <td>
-                            <input type="number" step="0.01" name="cost_price" class="form-control" value="<%= p.cost_price %>" style="width: 100px;">
-                        </td>
-                        <td><%= p.unit %></td>
-                        <td>
-                            <button type="submit" class="btn btn-primary" style="padding: 6px 12px; font-size: 0.9rem;">Save</button>
-                        </td>
-                    </form>
-                </tr>
-            <% }) %>
-        </tbody>
-    </table>
-
-    <hr style="margin: 30px 0; border: 1px solid #eee;">
-    
-    <h3>Add New Product</h3>
-    <form action="/admin/products/add" method="POST" style="background: #f9f9f9; padding: 20px; border-radius: 8px;">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px;">
-            <div class="form-group">
-                <label>Name</label>
-                <input type="text" name="name" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label>Selling Price (₹)</label>
-                <input type="number" step="0.01" name="selling_price" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label>Cost Price (₹)</label>
-                <input type="number" step="0.01" name="cost_price" class="form-control" required>
-            </div>
-            <div class="form-group">
-                <label>Unit (e.g., bag, unit, load)</label>
-                <input type="text" name="unit" class="form-control" value="unit" required>
-            </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px;">
+        <div>
+            <h2 style="margin: 0; font-size: 1.5rem;">Product & Price Settings ⚙️</h2>
+            <p style="color: #666; margin-top: 5px; font-size: 0.9rem;">
+                Easily update daily product rates, cost prices, units, and delivery rents (भाड़ा).
+            </p>
         </div>
-        <button type="submit" class="btn btn-primary" style="margin-top: 15px;">Add Product</button>
-    </form>
+        <button onclick="toggleAddProductForm()" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px;">
+            <span>+ Add New Product</span>
+        </button>
+    </div>
+
+    <!-- Product Summary Table (Collapsed by Default) -->
+    <div style="overflow-x: auto; background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;">
+        <table class="table" style="margin: 0;">
+            <thead>
+                <tr style="background: #f8f9fa;">
+                    <th>Product Name</th>
+                    <th>Type</th>
+                    <th>Selling Price / Rate</th>
+                    <th>Cost Price</th>
+                    <th>Unit</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% products.forEach(p => { %>
+                    <!-- Summary Row -->
+                    <tr style="border-bottom: 1px solid #eee;">
+                        <td style="font-weight: 600; font-size: 1rem;">
+                            <%= p.name %>
+                        </td>
+                        <td>
+                            <% if (p.has_variants) { %>
+                                <span style="background: #e3f2fd; color: #1976d2; padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 600;">Multi-Load Variant</span>
+                            <% } else { %>
+                                <span style="background: #f5f5f5; color: #616161; padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: 600;">Standard Item</span>
+                            <% } %>
+                        </td>
+                        <td>
+                            <% if (p.has_variants) { %>
+                                <span style="color: #0d47a1; font-weight: 600;">Multiple Load Rates</span>
+                            <% } else { %>
+                                <strong style="color: #2e7d32;">₹<%= Number(p.selling_price).toFixed(2) %></strong>
+                            <% } %>
+                        </td>
+                        <td>₹<%= Number(p.cost_price).toFixed(2) %></td>
+                        <td><span style="background: #fafafa; border: 1px solid #e0e0e0; padding: 2px 6px; border-radius: 4px; font-size: 0.82rem;"><%= p.unit || 'unit' %></span></td>
+                        <td style="text-align: right; white-space: nowrap;">
+                            <button type="button" onclick="toggleEditRow(<%= p.id %>)" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.85rem; margin-right: 5px;">
+                                ✏️ Edit Rates
+                            </button>
+                            <button type="button" onclick="confirmDelete(<%= p.id %>, '<%= p.name %>')" class="btn btn-danger" style="padding: 5px 10px; font-size: 0.85rem;">
+                                🗑️
+                            </button>
+                        </td>
+                    </tr>
+
+                    <!-- Collapsible Edit Drawer Row (Hidden by Default) -->
+                    <tr id="edit-row-<%= p.id %>" style="display: none; background: #fdfdfd;">
+                        <td colspan="6" style="padding: 20px; border-bottom: 2px solid #007bff;">
+                            <form action="/admin/products/update/<%= p.id %>" method="POST" id="form-product-<%= p.id %>">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                                    <h4 style="margin: 0; color: #007bff; font-size: 1.05rem;">Editing: <%= p.name %></h4>
+                                    <button type="button" onclick="toggleEditRow(<%= p.id %>)" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #888;">&times; Close</button>
+                                </div>
+
+                                <% if (!p.has_variants) { %>
+                                    <!-- Standard Product Inputs -->
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Product Name</label>
+                                            <input type="text" name="name" class="form-control" value="<%= p.name %>" required>
+                                        </div>
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Selling Price (₹)</label>
+                                            <input type="number" step="0.01" name="selling_price" class="form-control" value="<%= p.selling_price %>" required>
+                                        </div>
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Cost Price (₹)</label>
+                                            <input type="number" step="0.01" name="cost_price" class="form-control" value="<%= p.cost_price %>" required>
+                                        </div>
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Unit</label>
+                                            <input type="text" name="unit" class="form-control" value="<%= p.unit || 'unit' %>" required>
+                                        </div>
+                                    </div>
+                                <% } else { %>
+                                    <!-- Multi-Variant Product Inputs -->
+                                    <input type="text" name="name" class="form-control" value="<%= p.name %>" style="display: none;">
+                                    <input type="hidden" name="selling_price" value="0">
+                                    <input type="hidden" name="unit" value="<%= p.unit || 'load' %>">
+                                    <input type="hidden" name="variants" id="variants-input-<%= p.id %>" value='<%= p.variants %>'>
+                                    
+                                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 15px;">
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Base Cost Price (₹)</label>
+                                            <input type="number" step="0.01" name="cost_price" class="form-control" value="<%= p.cost_price %>">
+                                        </div>
+                                        <div class="form-group" style="margin: 0;">
+                                            <label style="font-size: 0.85rem; font-weight: 600;">Unit</label>
+                                            <input type="text" class="form-control" value="<%= p.unit %>" disabled readonly>
+                                        </div>
+                                    </div>
+
+                                    <div style="background: #fff; padding: 15px; border-radius: 6px; border: 1px solid #e0e0e0; margin-bottom: 15px;">
+                                        <h5 style="margin-top: 0; margin-bottom: 10px; font-size: 0.9rem; color: #333;">Load Variant Rates & Delivery Rents (भाड़ा)</h5>
+                                        <table class="table" style="margin: 0; font-size: 0.85rem;">
+                                            <thead>
+                                                <tr style="background: #f5f5f5;">
+                                                    <th>Load Option Name</th>
+                                                    <th>Price (₹)</th>
+                                                    <th>Rent / भाड़ा (₹)</th>
+                                                    <th style="width: 50px;">Remove</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody id="variant-table-body-<%= p.id %>">
+                                                <!-- Injected via JS -->
+                                            </tbody>
+                                        </table>
+                                        <button type="button" onclick="addVariantRow(<%= p.id %>)" class="btn btn-secondary" style="margin-top: 10px; padding: 4px 10px; font-size: 0.8rem;">+ Add Variant Load</button>
+                                    </div>
+                                <% } %>
+
+                                <div style="display: flex; gap: 10px;">
+                                    <button type="submit" class="btn btn-primary" style="padding: 6px 16px;">Save Changes</button>
+                                    <button type="button" onclick="toggleEditRow(<%= p.id %>)" class="btn btn-secondary" style="padding: 6px 16px;">Cancel</button>
+                                </div>
+                            </form>
+                            <form id="delete-form-<%= p.id %>" action="/admin/products/delete/<%= p.id %>" method="POST" style="display: none;"></form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Hidden Add New Product Drawer (Collapsed by Default) -->
+    <div id="add-product-modal" style="display: none; margin-top: 25px; background: #f8f9fa; padding: 20px; border-radius: 8px; border: 1px solid #2196f3;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+            <h3 style="margin: 0; color: #1976d2; font-size: 1.2rem;">+ Add New Product</h3>
+            <button type="button" onclick="toggleAddProductForm()" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #666;">&times;</button>
+        </div>
+        <form action="/admin/products/add" method="POST">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px;">
+                <div class="form-group">
+                    <label style="font-weight: 600; font-size: 0.85rem;">Product Name</label>
+                    <input type="text" name="name" class="form-control" placeholder="e.g. Ultra Tech Cement" required>
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 600; font-size: 0.85rem;">Selling Price (₹)</label>
+                    <input type="number" step="0.01" name="selling_price" class="form-control" placeholder="0.00" value="0">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 600; font-size: 0.85rem;">Cost Price (₹)</label>
+                    <input type="number" step="0.01" name="cost_price" class="form-control" placeholder="0.00" value="0">
+                </div>
+                <div class="form-group">
+                    <label style="font-weight: 600; font-size: 0.85rem;">Unit</label>
+                    <input type="text" name="unit" class="form-control" value="unit" placeholder="bag, unit, load, etc." required>
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 5px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+                    <input type="checkbox" id="has-variants-checkbox" name="has_variants" value="1" onchange="toggleNewProductVariants()">
+                    <span>This product has multiple load variants (e.g. Single Lari, Double Lari, Tractor)</span>
+                </label>
+            </div>
+
+            <div id="new-product-variants-container" style="display: none; background: #fff; padding: 15px; border-radius: 6px; border: 1px solid #ddd; margin-top: 10px;">
+                <h5 style="margin-top: 0; margin-bottom: 10px;">Define Load Options & Rates</h5>
+                <div id="new-variants-list">
+                    <div style="display: flex; gap: 10px; margin-bottom: 8px;">
+                        <input type="text" placeholder="Load Name (e.g. Single Lari)" class="form-control new-var-label">
+                        <input type="number" step="0.01" placeholder="Price (₹)" class="form-control new-var-price">
+                        <input type="number" step="0.01" placeholder="Rent (₹)" class="form-control new-var-rent">
+                    </div>
+                </div>
+                <button type="button" onclick="addNewVariantRow()" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;">+ Add Variant Load</button>
+                <input type="hidden" name="variants" id="new-variants-json">
+            </div>
+
+            <div style="margin-top: 20px; display: flex; gap: 10px;">
+                <button type="submit" onclick="prepareNewProductVariants()" class="btn btn-primary">Save Product</button>
+                <button type="button" onclick="toggleAddProductForm()" class="btn btn-secondary">Cancel</button>
+            </div>
+        </form>
+    </div>
 </div>
+
+<script>
+    const productsData = <%- JSON.stringify(products) %>;
+    const variantsState = {};
+
+    productsData.forEach(p => {
+        if (p.has_variants && p.variants) {
+            try {
+                variantsState[p.id] = JSON.parse(p.variants);
+            } catch(e) {
+                variantsState[p.id] = [];
+            }
+        }
+    });
+
+    function toggleEditRow(id) {
+        const row = document.getElementById(`edit-row-${id}`);
+        if (!row) return;
+        const isHidden = row.style.display === 'none';
+        
+        // Hide all open edit rows first for ultra-clean UI
+        document.querySelectorAll('[id^="edit-row-"]').forEach(el => el.style.display = 'none');
+        
+        if (isHidden) {
+            row.style.display = 'table-row';
+            renderVariantTable(id);
+        }
+    }
+
+    function renderVariantTable(productId) {
+        const tbody = document.getElementById(`variant-table-body-${productId}`);
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const list = variantsState[productId] || [];
+        list.forEach((v, index) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <input type="text" class="form-control" value="${v.label || ''}" onchange="updateVariantItem(${productId}, ${index}, 'label', this.value)" style="padding: 4px 8px;">
+                </td>
+                <td>
+                    <input type="number" step="0.01" class="form-control" value="${v.price || 0}" onchange="updateVariantItem(${productId}, ${index}, 'price', parseFloat(this.value)||0)" style="padding: 4px 8px; width: 110px;">
+                </td>
+                <td>
+                    <input type="number" step="0.01" class="form-control" value="${v.rent || 0}" onchange="updateVariantItem(${productId}, ${index}, 'rent', parseFloat(this.value)||0)" style="padding: 4px 8px; width: 110px;">
+                </td>
+                <td style="text-align: center;">
+                    <button type="button" onclick="removeVariantRow(${productId}, ${index})" style="color: red; border: none; background: none; font-size: 1.2rem; cursor: pointer;">&times;</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        const hiddenInput = document.getElementById(`variants-input-${productId}`);
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(variantsState[productId]);
+        }
+    }
+
+    function updateVariantItem(productId, index, field, value) {
+        if (variantsState[productId] && variantsState[productId][index]) {
+            variantsState[productId][index][field] = value;
+            const hiddenInput = document.getElementById(`variants-input-${productId}`);
+            if (hiddenInput) {
+                hiddenInput.value = JSON.stringify(variantsState[productId]);
+            }
+        }
+    }
+
+    function addVariantRow(productId) {
+        if (!variantsState[productId]) variantsState[productId] = [];
+        variantsState[productId].push({ label: 'New Load', price: 0, rent: 0 });
+        renderVariantTable(productId);
+    }
+
+    function removeVariantRow(productId, index) {
+        if (variantsState[productId]) {
+            variantsState[productId].splice(index, 1);
+            renderVariantTable(productId);
+        }
+    }
+
+    function toggleAddProductForm() {
+        const modal = document.getElementById('add-product-modal');
+        modal.style.display = modal.style.display === 'none' ? 'block' : 'none';
+        if (modal.style.display === 'block') {
+            modal.scrollIntoView({ behavior: 'smooth' });
+        }
+    }
+
+    function toggleNewProductVariants() {
+        const chk = document.getElementById('has-variants-checkbox');
+        const container = document.getElementById('new-product-variants-container');
+        container.style.display = chk.checked ? 'block' : 'none';
+    }
+
+    function addNewVariantRow() {
+        const list = document.getElementById('new-variants-list');
+        const div = document.createElement('div');
+        div.style.display = 'flex';
+        div.style.gap = '10px';
+        div.style.marginBottom = '8px';
+        div.innerHTML = `
+            <input type="text" placeholder="Load Name (e.g. Double Lari)" class="form-control new-var-label">
+            <input type="number" step="0.01" placeholder="Price (₹)" class="form-control new-var-price">
+            <input type="number" step="0.01" placeholder="Rent (₹)" class="form-control new-var-rent">
+        `;
+        list.appendChild(div);
+    }
+
+    function prepareNewProductVariants() {
+        const chk = document.getElementById('has-variants-checkbox');
+        if (!chk.checked) return;
+
+        const labels = document.querySelectorAll('.new-var-label');
+        const prices = document.querySelectorAll('.new-var-price');
+        const rents = document.querySelectorAll('.new-var-rent');
+        
+        const variantsArr = [];
+        labels.forEach((lblEl, i) => {
+            const label = lblEl.value.trim();
+            const price = parseFloat(prices[i].value) || 0;
+            const rent = parseFloat(rents[i].value) || 0;
+            if (label) {
+                variantsArr.push({ label, price, rent });
+            }
+        });
+
+        document.getElementById('new-variants-json').value = JSON.stringify(variantsArr);
+    }
+
+    function confirmDelete(id, name) {
+        if (confirm(`Are you sure you want to delete "${name}"?`)) {
+            document.getElementById(`delete-form-${id}`).submit();
+        }
+    }
+</script>
 
 <%- include('../partials/footer') %>

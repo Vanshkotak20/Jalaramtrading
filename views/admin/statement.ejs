@@ -1,0 +1,170 @@
+<%- include('../partials/header') %>
+
+<div style="max-width: 900px; margin: 0 auto;">
+    
+    <!-- Action Bar (No Print) -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;" class="no-print">
+        <a href="/admin/ledgers?phone=<%= customer.phone %>" class="btn btn-secondary">← Back to Ledgers</a>
+        <div style="display: flex; gap: 10px;">
+            <button onclick="shareOnWhatsApp()" class="btn" style="background: #25D366; color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; border: none; border-radius: 6px; cursor: pointer; padding: 8px 16px;">
+                📲 Share Statement on WhatsApp
+            </button>
+            <button onclick="window.print()" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
+                🖨️ Print Statement / Combined Bill
+            </button>
+        </div>
+    </div>
+
+    <!-- Printable Statement Card -->
+    <div class="admin-card" id="printableStatement" style="background: #fff; padding: 35px; border-radius: 8px; border: 1px solid #e0e0e0; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+        
+        <!-- Header -->
+        <div style="text-align: center; border-bottom: 3px solid var(--primary-color); padding-bottom: 20px; margin-bottom: 25px;">
+            <h1 style="color: var(--primary-color); margin: 0; font-size: 2rem;">Jay Jalaram Trading</h1>
+            <p style="margin: 4px 0; color: #555;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
+            <p style="margin: 4px 0; color: #555;"><strong>Phone:</strong> +91 9327983137</p>
+        </div>
+
+        <!-- Statement Meta Details -->
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 30px; flex-wrap: wrap; gap: 20px;">
+            <div>
+                <span style="font-size: 0.8rem; text-transform: uppercase; color: #777; font-weight: bold;">STATEMENT FOR CUSTOMER</span>
+                <h2 style="margin: 5px 0 0 0; color: #222;"><%= customer.name || 'Walk-in Customer' %></h2>
+                <p style="margin: 4px 0; font-size: 1rem; color: #444;"><strong>Phone:</strong> <%= customer.phone %></p>
+                <% if (customer.last_known_address) { %>
+                    <p style="margin: 4px 0; font-size: 0.95rem; color: #555;"><strong>Address:</strong> <%= customer.last_known_address %></p>
+                <% } %>
+            </div>
+            <div style="text-align: right;">
+                <span style="display: inline-block; background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; padding: 4px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; text-transform: uppercase; margin-bottom: 8px;">
+                    Combined Outstanding Bill Statement
+                </span>
+                <p style="margin: 4px 0; font-size: 0.95rem; color: #555;"><strong>Date:</strong> <%= new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) %></p>
+                <p style="margin: 4px 0; font-size: 0.95rem; color: #555;"><strong>Unpaid Bills Count:</strong> <%= unpaidBills.length %></p>
+            </div>
+        </div>
+
+        <!-- Financial Summary Banner -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 30px; background: #f8f9fa; padding: 18px; border-radius: 8px; border: 1px solid #eee;">
+            <div>
+                <span style="font-size: 0.8rem; color: #666; text-transform: uppercase; font-weight: 600;">Total Billed Amount</span>
+                <div style="font-size: 1.4rem; font-weight: 700; color: #333;">₹<%= totalGrand.toFixed(2) %></div>
+            </div>
+            <div>
+                <span style="font-size: 0.8rem; color: #666; text-transform: uppercase; font-weight: 600;">Total Amount Paid</span>
+                <div style="font-size: 1.4rem; font-weight: 700; color: #2e7d32;">₹<%= totalPaid.toFixed(2) %></div>
+            </div>
+            <div>
+                <span style="font-size: 0.8rem; color: #666; text-transform: uppercase; font-weight: 600;">Total Outstanding Due</span>
+                <div style="font-size: 1.5rem; font-weight: 800; color: #d32f2f;">₹<%= totalDue.toFixed(2) %></div>
+            </div>
+        </div>
+
+        <!-- Detailed Bills Breakdown -->
+        <h3 style="margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #eee; padding-bottom: 8px; color: #333;">
+            Detailed Unpaid Bills Breakdown
+        </h3>
+
+        <% if (unpaidBills.length === 0) { %>
+            <div style="text-align: center; padding: 30px; background: #e8f5e9; border-radius: 8px; color: #2e7d32; font-weight: 600;">
+                🎉 All bills for this customer are fully paid! Total outstanding due is ₹0.00.
+            </div>
+        <% } else { %>
+            <div style="display: grid; gap: 20px;">
+                <% unpaidBills.forEach(b => { %>
+                    <div style="border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; background: #fff;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f0f0f0; padding-bottom: 10px; margin-bottom: 12px;">
+                            <div>
+                                <strong style="font-size: 1.1rem; color: var(--primary-color);"><%= b.bill_number %></strong>
+                                <span style="margin-left: 12px; color: #666; font-size: 0.9rem;">Date: <%= new Date(b.date).toLocaleDateString('en-IN') %></span>
+                            </div>
+                            <div>
+                                <span style="background: <%= b.payment_status === 'partial' ? '#fff3e0' : '#ffebee' %>; color: <%= b.payment_status === 'partial' ? '#e65100' : '#c62828' %>; font-size: 0.8rem; font-weight: 700; padding: 4px 10px; border-radius: 12px; text-transform: uppercase;">
+                                    <%= b.payment_status %>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Items Table for this Bill -->
+                        <table class="table" style="margin: 0; font-size: 0.9rem; border-collapse: collapse; width: 100%;">
+                            <thead style="background: #e9ecef; border-bottom: 2px solid #adb5bd;">
+                                <tr>
+                                    <th style="color: #111; font-weight: 700; padding: 8px 10px; text-align: left;">Item Details</th>
+                                    <th style="color: #111; font-weight: 700; padding: 8px 10px; text-align: right;">Qty</th>
+                                    <th style="color: #111; font-weight: 700; padding: 8px 10px; text-align: right;">Rate (₹)</th>
+                                    <th style="color: #111; font-weight: 700; padding: 8px 10px; text-align: right;">Rent (₹)</th>
+                                    <th style="color: #111; font-weight: 700; padding: 8px 10px; text-align: right;">Item Total (₹)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% (b.parsedItems || []).forEach(item => { %>
+                                    <tr>
+                                        <td><%= item.name %></td>
+                                        <td style="text-align: right;"><%= item.quantity %></td>
+                                        <td style="text-align: right;">₹<%= Number(item.price).toFixed(2) %></td>
+                                        <td style="text-align: right;">₹<%= Number(item.rent || 0).toFixed(2) %></td>
+                                        <td style="text-align: right;">₹<%= ((item.price * item.quantity) + Number(item.rent || 0)).toFixed(2) %></td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+
+                        <div style="display: flex; justify-content: flex-end; gap: 20px; margin-top: 12px; background: #fafafa; padding: 10px; border-radius: 6px; font-size: 0.9rem;">
+                            <div>Subtotal: <strong>₹<%= Number(b.subtotal).toFixed(2) %></strong></div>
+                            <div>Rent: <strong>₹<%= Number(b.total_rent).toFixed(2) %></strong></div>
+                            <div>Grand Total: <strong>₹<%= Number(b.grand_total).toFixed(2) %></strong></div>
+                            <div>Paid: <strong style="color: green;">₹<%= Number(b.amount_paid || 0).toFixed(2) %></strong></div>
+                            <div>Remaining Due: <strong style="color: red; font-size: 1rem;">₹<%= Number(b.due).toFixed(2) %></strong></div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        <% } %>
+
+        <div style="margin-top: 40px; text-align: center; color: #777; font-size: 0.9rem; border-top: 1px dashed #ccc; padding-top: 20px;">
+            <p style="margin: 0; font-weight: 600;">Thank you for doing business with Jay Jalaram Trading!</p>
+            <p style="margin: 5px 0 0 0; font-size: 0.8rem;">Computer generated statement invoice. For any queries, contact +91 9327983137.</p>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function shareOnWhatsApp() {
+        const phone = "<%= customer.phone %>";
+        const name = "<%= customer.name || 'Customer' %>";
+        const totalDue = "₹<%= totalDue.toFixed(2) %>";
+        const unpaidCount = "<%= unpaidBills.length %>";
+        
+        let message = `*Jay Jalaram Trading - Outstanding Bill Statement*\n\n`;
+        message += `Hello *${name}*,\n`;
+        message += `Here is your current pending bill statement summary:\n\n`;
+
+        <% unpaidBills.forEach(b => { %>
+            message += `• *Bill <%= b.bill_number %>* (${new Date('<%= b.date %>').toLocaleDateString('en-IN')}): Due *₹<%= Number(b.due).toFixed(2) %>*\n`;
+            <% (b.parsedItems || []).forEach(i => { %>
+                message += `   - <%= i.name %> (x<%= i.quantity %>)\n`;
+            <% }) %>
+        <% }) %>
+
+        message += `\n*Total Outstanding Due: ${totalDue}* (${unpaidCount} unpaid bill/s)\n\n`;
+        message += `Please make the payment at your earliest convenience.\n`;
+        message += `Thank you!\n`;
+        message += `Jay Jalaram Trading\n`;
+        message += `Phone: +91 9327983137`;
+
+        const waUrl = `https://wa.me/91${phone.replace(/\D/g, '')}?text=${encodeURIComponent(message)}`;
+        window.open(waUrl, '_blank');
+    }
+</script>
+
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        header, .admin-nav, footer, .no-print, button, a { display: none !important; }
+        #printableStatement, #printableStatement * { visibility: visible; }
+        #printableStatement { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 0; }
+    }
+</style>
+
+<%- include('../partials/footer') %>

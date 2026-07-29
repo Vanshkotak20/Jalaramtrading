@@ -1,85 +1,88 @@
 <%- include('../../partials/header') %>
 
-<div class="admin-card" id="printableArea" style="max-width: 800px; margin: 0 auto; background: #fff;">
-    <div style="text-align: center; border-bottom: 2px solid var(--primary-color); padding-bottom: 20px; margin-bottom: 20px;">
-        <h1 style="color: var(--primary-color); margin: 0;">Jay Jalaram Trading</h1>
-        <p style="margin: 5px 0;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
-        <p style="margin: 5px 0;">Phone: +91 9327983137</p>
+<div class="admin-card" id="printableArea" style="max-width: 800px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0 4px 12px rgba(0,0,0,0.05);">
+    <div style="text-align: center; border-bottom: 3px solid #b71c1c; padding-bottom: 20px; margin-bottom: 20px;">
+        <h1 style="color: #b71c1c; margin: 0; font-size: 2rem;">Jay Jalaram Trading</h1>
+        <p style="margin: 5px 0; color: #555;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
+        <p style="margin: 5px 0; color: #555;"><strong>Phone:</strong> +91 9327983137</p>
     </div>
 
-    <div style="display: flex; justify-content: space-between; margin-bottom: 30px;">
+    <div style="display: flex; justify-content: space-between; margin-bottom: 30px; flex-wrap: wrap; gap: 20px;">
         <div>
-            <h3 style="margin-top: 0;">Bill To:</h3>
-            <p style="margin: 5px 0;"><strong><%= bill.customer_name_snapshot || 'Walk-in Customer' %></strong></p>
-            <p style="margin: 5px 0;">Phone: <%= bill.customer_phone || 'N/A' %></p>
-            <p style="margin: 5px 0;">Address: <%= bill.address_snapshot || 'N/A' %></p>
+            <h3 style="margin-top: 0; color: #333; margin-bottom: 8px;">Bill To:</h3>
+            <p style="margin: 4px 0; font-size: 1.1rem; color: #111;"><strong><%= bill.customer_name_snapshot || 'Walk-in Customer' %></strong></p>
+            <p style="margin: 4px 0; color: #555;">Phone: <%= bill.customer_phone || 'N/A' %></p>
+            <p style="margin: 4px 0; color: #555;">Address: <%= bill.address_snapshot || 'N/A' %></p>
         </div>
         <div style="text-align: right;">
-            <h3 style="margin-top: 0; color: #666;">INVOICE</h3>
-            <p style="margin: 5px 0;"><strong>Bill No:</strong> <%= bill.bill_number %></p>
-            <p style="margin: 5px 0;"><strong>Date:</strong> <%= new Date(bill.date).toLocaleDateString() %></p>
-            <p style="margin: 5px 0;">
+            <h3 style="margin-top: 0; color: #666; margin-bottom: 8px;">INVOICE</h3>
+            <p style="margin: 4px 0; color: #333;"><strong>Bill No:</strong> <%= bill.bill_number %></p>
+            <p style="margin: 4px 0; color: #333;"><strong>Date:</strong> <%= new Date(bill.date).toLocaleDateString('en-IN') %></p>
+            <p style="margin: 4px 0;">
                 <strong>Status:</strong> 
-                <span style="text-transform: uppercase; font-weight: bold; color: <%= bill.payment_status === 'paid' ? 'green' : 'red' %>;">
+                <span style="text-transform: uppercase; font-weight: bold; padding: 2px 8px; border-radius: 4px; color: <%= bill.payment_status === 'paid' ? '#2e7d32' : '#c62828' %>; background: <%= bill.payment_status === 'paid' ? '#e8f5e9' : '#ffebee' %>;">
                     <%= bill.payment_status %>
                 </span>
             </p>
         </div>
     </div>
 
-    <table class="table" style="width: 100%; border: 1px solid #eee;">
-        <thead style="background: var(--primary-color); color: #fff;">
+    <!-- Items Table with High-Contrast Clear Text -->
+    <table class="table" style="width: 100%; border-collapse: collapse; border: 1px solid #ccc; margin-top: 15px;">
+        <thead style="background: #e9ecef; border-bottom: 2px solid #adb5bd;">
             <tr>
-                <th style="color: #fff;">Item Name</th>
-                <th style="color: #fff; text-align: right;">Qty</th>
-                <th style="color: #fff; text-align: right;">Rate (₹)</th>
-                <th style="color: #fff; text-align: right;">Rent (₹)</th>
-                <th style="color: #fff; text-align: right;">Total (₹)</th>
+                <th style="color: #111; font-weight: 700; padding: 12px; font-size: 0.95rem; text-align: left;">Item Name</th>
+                <th style="color: #111; font-weight: 700; padding: 12px; font-size: 0.95rem; text-align: right;">Qty</th>
+                <th style="color: #111; font-weight: 700; padding: 12px; font-size: 0.95rem; text-align: right;">Rate (₹)</th>
+                <th style="color: #111; font-weight: 700; padding: 12px; font-size: 0.95rem; text-align: right;">Rent (₹)</th>
+                <th style="color: #111; font-weight: 700; padding: 12px; font-size: 0.95rem; text-align: right;">Total (₹)</th>
             </tr>
         </thead>
         <tbody>
             <% bill.parsedItems.forEach(item => { %>
-                <tr>
-                    <td><%= item.name %></td>
-                    <td style="text-align: right;"><%= item.quantity %></td>
-                    <td style="text-align: right;"><%= item.price.toFixed(2) %></td>
-                    <td style="text-align: right;"><%= (item.rent || 0).toFixed(2) %></td>
-                    <td style="text-align: right;"><%= ((item.price * item.quantity) + (item.rent || 0)).toFixed(2) %></td>
+                <tr style="border-bottom: 1px solid #eee;">
+                    <td style="padding: 10px; color: #222; font-weight: 500;"><%= item.name %></td>
+                    <td style="padding: 10px; text-align: right; color: #222;"><%= item.quantity %></td>
+                    <td style="padding: 10px; text-align: right; color: #222;"><%= Number(item.price).toFixed(2) %></td>
+                    <td style="padding: 10px; text-align: right; color: #222;"><%= Number(item.rent || 0).toFixed(2) %></td>
+                    <td style="padding: 10px; text-align: right; color: #222; font-weight: 600;"><%= ((item.price * item.quantity) + Number(item.rent || 0)).toFixed(2) %></td>
                 </tr>
             <% }) %>
         </tbody>
-        <tfoot style="background: #f9f9f9; font-weight: bold;">
+        <tfoot style="background: #f8f9fa; font-weight: bold; border-top: 2px solid #ccc;">
             <tr>
-                <td colspan="4" style="text-align: right;">Subtotal:</td>
-                <td style="text-align: right;">₹<%= bill.subtotal.toFixed(2) %></td>
+                <td colspan="4" style="padding: 10px; text-align: right; color: #444;">Subtotal:</td>
+                <td style="padding: 10px; text-align: right; color: #222;">₹<%= Number(bill.subtotal).toFixed(2) %></td>
             </tr>
             <tr>
-                <td colspan="4" style="text-align: right;">Total Rent/Delivery:</td>
-                <td style="text-align: right;">₹<%= bill.total_rent.toFixed(2) %></td>
+                <td colspan="4" style="padding: 10px; text-align: right; color: #444;">Total Rent/Delivery:</td>
+                <td style="padding: 10px; text-align: right; color: #222;">₹<%= Number(bill.total_rent).toFixed(2) %></td>
             </tr>
             <tr>
-                <td colspan="4" style="text-align: right; font-size: 1.2rem; color: var(--primary-color);">Grand Total:</td>
-                <td style="text-align: right; font-size: 1.2rem; color: var(--primary-color);">₹<%= bill.grand_total.toFixed(2) %></td>
+                <td colspan="4" style="padding: 10px; text-align: right; font-size: 1.2rem; color: #b71c1c;">Grand Total:</td>
+                <td style="padding: 10px; text-align: right; font-size: 1.2rem; color: #b71c1c;">₹<%= Number(bill.grand_total).toFixed(2) %></td>
             </tr>
         </tfoot>
     </table>
 
-    <div style="margin-top: 40px; text-align: center; color: #666; font-size: 0.9rem;">
-        <p>Thank you for your business!</p>
+    <div style="margin-top: 40px; text-align: center; color: #666; font-size: 0.9rem; border-top: 1px dashed #ddd; padding-top: 15px;">
+        <p style="margin: 0; font-weight: 600;">Thank you for your business!</p>
     </div>
 </div>
 
-<div style="text-align: center; margin-top: 20px; margin-bottom: 40px;">
-    <button class="btn btn-secondary" onclick="window.print()">🖨️ Print Bill</button>
-    <a href="/admin/bills/new" class="btn btn-primary" style="margin-left: 10px;">Create Another Bill</a>
+<div style="text-align: center; margin-top: 20px; margin-bottom: 40px;" class="no-print">
+    <button class="btn btn-secondary" onclick="window.print()" style="padding: 10px 20px; font-weight: 600;">🖨️ Print Bill</button>
+    <a href="/admin/bills/new" class="btn btn-primary" style="margin-left: 10px; padding: 10px 20px;">+ Create Another Bill</a>
 </div>
 
 <style>
     @media print {
         body * { visibility: hidden; }
-        header, .admin-nav, footer, button, a.btn { display: none !important; }
+        header, .admin-nav, footer, button, a.btn, .no-print { display: none !important; }
         #printableArea, #printableArea * { visibility: visible; }
-        #printableArea { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 0; }
+        #printableArea { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 20px; }
+        table thead { background: #e9ecef !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        table th { color: #111 !important; }
     }
 </style>
 

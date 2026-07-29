@@ -49,15 +49,9 @@ const db = {
         }
 
         if (isPg) {
-            // Translate ? to $1, $2, etc for Postgres
             let i = 1;
             let pgSql = sql.replace(/\?/g, () => `$${i++}`);
-            
-            // Execute on Postgres
             const res = await pgPool.query(pgSql, args);
-            
-            // Format result like sql.js format for backward compatibility
-            // sql.js format: { columns: ['col1', 'col2'], rows: [[val1, val2], ...] }
             if (res.fields && res.rows) {
                 const columns = res.fields.map(f => f.name);
                 const rows = res.rows.map(r => columns.map(c => r[c]));
@@ -65,7 +59,6 @@ const db = {
             }
             return { columns: [], rows: [] };
         } else {
-            // SQLite
             const stmt = dbInstance.prepare(sql);
             const result = { rows: [], columns: [] };
             
@@ -148,7 +141,6 @@ async function setup() {
         );
     `);
     
-    // Migration for SQLite backwards compatibility
     if (!isPg) {
         try {
             await db.execute('ALTER TABLE bills ADD COLUMN amount_paid REAL DEFAULT 0');
@@ -156,7 +148,6 @@ async function setup() {
         } catch (e) {}
     }
     
-    // Seed products
     const res = await db.execute('SELECT COUNT(*) as count FROM products');
     const count = Number(res.rows[0] ? res.rows[0][0] : 0);
     
@@ -197,7 +188,6 @@ async function setup() {
     }
 }
 
-// Map rows to objects
 function mapRows(res) {
     if (!res.rows || res.rows.length === 0) return [];
     return res.rows.map(row => {
