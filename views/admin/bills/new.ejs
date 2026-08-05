@@ -1,19 +1,49 @@
 <%- include('../../partials/header') %>
 
+<div id="bill-success-toast" style="display: none; background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; padding: 12px 18px; border-radius: 8px; margin-bottom: 20px; font-weight: 600; justify-content: space-between; align-items: center;">
+    <span id="bill-success-msg"></span>
+    <button onclick="document.getElementById('bill-success-toast').style.display='none'" style="background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #0f5132;">&times;</button>
+</div>
+
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
     
     <!-- Left Column: Customer & Item Selection -->
     <div>
         <div class="admin-card">
             <h3>Customer Details</h3>
-            <div class="form-group">
+            <style>
+                .customer-search-row {
+                    padding: 10px 14px;
+                    border-bottom: 1px solid #f0f0f0;
+                    cursor: pointer;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    transition: background 0.15s ease;
+                }
+                .customer-search-row:last-child {
+                    border-bottom: none;
+                }
+                .customer-search-row:hover {
+                    background-color: #f0fdf4 !important;
+                }
+                mark.search-hl {
+                    background-color: #fef08a;
+                    color: #000;
+                    padding: 0 2px;
+                    border-radius: 2px;
+                }
+            </style>
+            <div class="form-group" style="position: relative;">
                 <label>Phone Number (Primary)</label>
-                <input type="tel" id="customer-phone" class="form-control" placeholder="Enter phone to search..." onblur="searchCustomer()">
+                <input type="tel" id="customer-phone" name="customer_phone_search_no_autofill" class="form-control" placeholder="Enter phone or name to search..." autocomplete="off" oninput="liveCustomerSearch('phone')" onfocus="liveCustomerSearch('phone')" onblur="handleCustomerBlur('phone')">
+                <div id="phone-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
                 <small id="customer-status" style="color: green; display: none;">Existing customer found!</small>
             </div>
-            <div class="form-group">
+            <div class="form-group" style="position: relative;">
                 <label>Name</label>
-                <input type="text" id="customer-name" class="form-control" placeholder="Customer Name">
+                <input type="text" id="customer-name" name="customer_name_search_no_autofill" class="form-control" placeholder="Enter name or phone to search..." autocomplete="off" oninput="liveCustomerSearch('name')" onfocus="liveCustomerSearch('name')" onblur="handleCustomerBlur('name')">
+                <div id="name-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
             </div>
             <div class="form-group">
                 <label>Delivery Address</label>
@@ -134,6 +164,109 @@
 <script>
     let currentCustomer = null;
     let billItems = [];
+    let searchDebounce = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function highlightMatch(text, query) {
+        if (!text) return '';
+        if (!query) return escapeHtml(text);
+        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedQuery})`, 'gi');
+        return escapeHtml(text).replace(regex, '<mark class="search-hl">$1</mark>');
+    }
+
+    async function liveCustomerSearch(target = 'phone') {
+        const inputId = target === 'name' ? 'customer-name' : 'customer-phone';
+        const resultsId = target === 'name' ? 'name-search-results' : 'phone-search-results';
+        const inputEl = document.getElementById(inputId);
+        const resultsDiv = document.getElementById(resultsId);
+        
+        if (!inputEl || !resultsDiv) return;
+        const query = inputEl.value.trim();
+        
+        if (!query) {
+            resultsDiv.style.display = 'none';
+            return;
+        }
+        
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(async () => {
+            try {
+                const res = await fetch(`/admin/api/customers/search_all?query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                
+                if (data.customers && data.customers.length > 0) {
+                    resultsDiv.innerHTML = data.customers.map(c => {
+                        const safePhone = (c.phone || '').replace(/'/g, "\\'");
+                        const safeName = (c.name || '').replace(/'/g, "\\'");
+                        const safeAddress = (c.last_known_address || '').replace(/'/g, "\\'");
+                        
+                        const primaryLine = target === 'name' 
+                            ? (c.name ? highlightMatch(c.name, query) : 'No Name') 
+                            : highlightMatch(c.phone, query);
+                        const secondaryLine = target === 'name'
+                            ? `📞 ${highlightMatch(c.phone, query)}`
+                            : `👤 ${c.name ? highlightMatch(c.name, query) : 'No Name'}`;
+
+                        return `
+                            <div class="customer-search-row" onmousedown="selectCustomer('${safePhone}', '${safeName}', '${safeAddress}')">
+                                <div>
+                                    <div style="font-weight: 700; color: #111; font-size: 0.95rem;">${primaryLine}</div>
+                                    <div style="color: #555; font-size: 0.85rem;">${secondaryLine}</div>
+                                    ${c.last_known_address ? `<div style="color: #888; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px;">📍 ${escapeHtml(c.last_known_address)}</div>` : ''}
+                                </div>
+                                <span style="font-size: 0.75rem; background: #e8f5e9; color: #2e7d32; padding: 3px 8px; border-radius: 12px; font-weight: 600;">Select</span>
+                            </div>
+                        `;
+                    }).join('');
+                    resultsDiv.style.display = 'block';
+                } else {
+                    resultsDiv.innerHTML = '<div style="padding: 12px; color: #777; font-size: 0.88rem; text-align: center;">No matching customers found</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }, 120);
+    }
+
+    function selectCustomer(phone, name, address) {
+        const phoneInput = document.getElementById('customer-phone');
+        const nameInput = document.getElementById('customer-name');
+        const addressInput = document.getElementById('customer-address');
+        const statusEl = document.getElementById('customer-status');
+        const linkEl = document.getElementById('last-address-link');
+        const phoneResults = document.getElementById('phone-search-results');
+        const nameResults = document.getElementById('name-search-results');
+
+        phoneInput.value = phone;
+        nameInput.value = name || '';
+        if (address) {
+            addressInput.value = address;
+            linkEl.textContent = address;
+            linkEl.style.display = 'inline';
+        } else {
+            linkEl.style.display = 'none';
+        }
+        
+        currentCustomer = { phone, name, last_known_address: address };
+        statusEl.style.display = 'block';
+        if (phoneResults) phoneResults.style.display = 'none';
+        if (nameResults) nameResults.style.display = 'none';
+    }
+
+    function handleCustomerBlur(target) {
+        setTimeout(() => {
+            const resultsId = target === 'name' ? 'name-search-results' : 'phone-search-results';
+            const resultsDiv = document.getElementById(resultsId);
+            if (resultsDiv) resultsDiv.style.display = 'none';
+            if (target === 'phone') searchCustomer();
+        }, 200);
+    }
 
     async function searchCustomer() {
         const phone = document.getElementById('customer-phone').value.trim();
@@ -374,13 +507,55 @@
         document.getElementById('bill-grand').innerText = `₹${(subtotal + totalRent).toFixed(2)}`;
     }
 
+    function resetBillForm() {
+        document.getElementById('customer-phone').value = '';
+        document.getElementById('customer-name').value = '';
+        document.getElementById('customer-address').value = '';
+        document.getElementById('customer-status').style.display = 'none';
+        document.getElementById('last-address-link').style.display = 'none';
+        currentCustomer = null;
+
+        billItems = [];
+        renderBill();
+
+        const prodSelect = document.getElementById('product-select');
+        if (prodSelect) prodSelect.selectedIndex = 0;
+        const varGroup = document.getElementById('variant-group');
+        if (varGroup) varGroup.style.display = 'none';
+        
+        const priceInput = document.getElementById('item-override-price');
+        if (priceInput) priceInput.value = '';
+        const rentInput = document.getElementById('item-override-rent');
+        if (rentInput) rentInput.value = '';
+        const qtyInput = document.getElementById('item-qty');
+        if (qtyInput) qtyInput.value = 1;
+
+        const cName = document.getElementById('custom-name');
+        if (cName) cName.value = '';
+        const cPrice = document.getElementById('custom-price');
+        if (cPrice) cPrice.value = '';
+        const cRent = document.getElementById('custom-rent');
+        if (cRent) cRent.value = '';
+        const cQty = document.getElementById('custom-qty');
+        if (cQty) cQty.value = 1;
+
+        const payStatus = document.getElementById('payment-status');
+        if (payStatus) payStatus.value = 'unpaid';
+
+        const now = new Date();
+        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+        const dateEl = document.getElementById('bill-date');
+        if (dateEl) dateEl.value = now.toISOString().slice(0, 16);
+
+        document.getElementById('customer-phone').focus();
+    }
+
     async function saveBill() {
         if (billItems.length === 0) {
             alert('Add at least one item to the bill.');
             return;
         }
         
-        // Set default bill-date input to current local date/time if not already selected
         const dateInput = document.getElementById('bill-date');
         if (!dateInput.value) {
             const now = new Date();
@@ -421,7 +596,16 @@
             const data = await res.json();
             
             if (data.success) {
-                window.location.href = `/admin/bills/${data.billId}`;
+                const bNum = data.billNumber || `ID #${data.billId}`;
+                const toast = document.getElementById('bill-success-toast');
+                const msg = document.getElementById('bill-success-msg');
+                if (toast && msg) {
+                    msg.innerHTML = `✅ Bill <strong>${bNum}</strong> created successfully! Ready to create next bill below. <a href="/admin/bills/${data.billId}" target="_blank" style="color: #0f5132; text-decoration: underline; margin-left: 10px; font-weight: bold;">📄 View/Print Bill</a>`;
+                    toast.style.display = 'flex';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+
+                resetBillForm();
             } else {
                 alert('Failed to save bill.');
             }

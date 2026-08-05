@@ -521,6 +521,129 @@ router.get('/bills/new', async (req, res) => {
     }
 });
 
+router.get('/bills/:id/edit', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        const bRes = await db.execute({
+            sql: 'SELECT * FROM bills WHERE id = ?',
+            args: [id]
+        });
+        const bill = mapRow(bRes);
+        if (!bill) {
+            return res.status(404).send('Bill not found');
+        }
+        try {
+            bill.parsedItems = JSON.parse(bill.items || '[]');
+        } catch (e) {
+            bill.parsedItems = [];
+        }
+        
+        const pRes = await db.execute('SELECT * FROM products');
+        const products = mapRows(pRes);
+        
+        res.render('admin/bills/edit', { bill, products });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Error loading bill edit form');
+    }
+});
+
+router.post('/bills/update/:id', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        const { phone, name, address, items, subtotal, total_rent, grand_total, payment_status, custom_date } = req.body;
+        
+        if (phone) {
+            const cRes = await db.execute({ sql: 'SELECT * FROM customers WHERE phone = ?', args: [phone] });
+            const customer = mapRow(cRes);
+            if (!customer) {
+                await db.execute({
+                    sql: 'INSERT INTO customers (phone, name, last_known_address) VALUES (?, ?, ?)',
+                    args: [phone, name || null, address || null]
+                });
+            } else {
+                await db.execute({
+                    sql: 'UPDATE customers SET name = ?, last_known_address = ? WHERE phone = ?',
+                    args: [name || customer.name, address || customer.last_known_address, phone]
+                });
+            }
+        }
+
+        const isPaid = payment_status === 'paid';
+        const parsedGrandTotal = parseFloat(grand_total || 0);
+        
+        const currentBillRes = await db.execute({ sql: 'SELECT * FROM bills WHERE id = ?', args: [id] });
+        const currentBill = mapRow(currentBillRes);
+        
+        let newAmountPaid = Number(currentBill ? currentBill.amount_paid || 0 : 0);
+        if (isPaid) {
+            newAmountPaid = parsedGrandTotal;
+        } else if (payment_status === 'unpaid') {
+            newAmountPaid = 0;
+        } else {
+            if (newAmountPaid > parsedGrandTotal) newAmountPaid = parsedGrandTotal;
+        }
+
+        const billDate = custom_date ? new Date(custom_date).toISOString() : (currentBill ? currentBill.date : new Date().toISOString());
+
+        await db.execute({
+            sql: `UPDATE bills SET 
+                customer_phone = ?, 
+                customer_name_snapshot = ?, 
+                address_snapshot = ?, 
+                items = ?, 
+                subtotal = ?, 
+                total_rent = ?, 
+                grand_total = ?, 
+                payment_status = ?, 
+                amount_paid = ?, 
+                date = ?
+                WHERE id = ?`,
+            args: [
+                phone || null,
+                name || null,
+                address || null,
+                items,
+                parseFloat(subtotal || 0),
+                parseFloat(total_rent || 0),
+                parsedGrandTotal,
+                payment_status || 'unpaid',
+                newAmountPaid,
+                billDate,
+                id
+            ]
+        });
+
+        res.json({ success: true, billId: id });
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to update bill' });
+    }
+});
+
+router.post('/bills/delete/:id', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        await db.execute({
+            sql: 'DELETE FROM bills WHERE id = ?',
+            args: [id]
+        });
+        
+        if (req.xhr || (req.headers.accept && req.headers.accept.includes('json')) || req.headers['content-type'] === 'application/json') {
+            return res.json({ success: true, message: 'Bill deleted successfully' });
+        }
+        
+        const redirectUrl = req.get('referer') || '/admin/ledgers';
+        res.redirect(redirectUrl);
+    } catch (err) {
+        console.error('Delete Bill Error:', err);
+        if (req.xhr || (req.headers.accept && req.headers.accept.includes('json'))) {
+            return res.status(500).json({ error: 'Failed to delete bill' });
+        }
+        res.redirect('/admin/ledgers?error=1');
+    }
+});
+
 router.get('/bills/:id', async (req, res) => {
     try {
         const id = parseInt(req.params.id);
@@ -591,7 +714,7 @@ router.post('/bills', async (req, res) => {
             args: [finalBillNumber, billId]
         });
 
-        res.json({ success: true, billId: billId });
+        res.json({ success: true, billId: billId, billNumber: finalBillNumber });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Failed to save bill' });
@@ -726,6 +849,79 @@ router.post('/backup/export-excel', async (req, res) => {
     }
 });
 
+function getFlexValue(row, possibleKeys) {
+    if (!row || typeof row !== 'object') return undefined;
+    
+    // 1. Direct exact key match
+    for (let pk of possibleKeys) {
+        if (row[pk] !== undefined && row[pk] !== null && String(row[pk]).trim() !== '') {
+            return row[pk];
+        }
+    }
+    
+    const norm = (str) => String(str).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normPossible = possibleKeys.map(norm);
+    const rowKeys = Object.keys(row);
+    
+    // 2. Exact normalized key match
+    for (let rk of rowKeys) {
+        const normRk = norm(rk);
+        if (normPossible.includes(normRk)) {
+            if (row[rk] !== undefined && row[rk] !== null && String(row[rk]).trim() !== '') {
+                return row[rk];
+            }
+        }
+    }
+
+    // 3. Prefix match for truncated column headers (e.g. "Bill Numbe" vs "Bill Number", "Grand Tota" vs "Grand Total")
+    for (let rk of rowKeys) {
+        const normRk = norm(rk);
+        if (!normRk || normRk.length < 3) continue;
+        
+        for (let p of normPossible) {
+            if (!p || p.length < 4) continue; // Require at least 4 characters to prevent 'no' matching 'customerphone'
+            
+            if (normRk.startsWith(p) || p.startsWith(normRk)) {
+                if (row[rk] !== undefined && row[rk] !== null && String(row[rk]).trim() !== '') {
+                    return row[rk];
+                }
+            }
+        }
+    }
+
+    return undefined;
+}
+
+function parseFlexDate(rawDate) {
+    if (!rawDate) return new Date().toISOString();
+    if (typeof rawDate === 'number') {
+        try {
+            const dateObj = XLSX.SSF.parse_date_code(rawDate);
+            if (dateObj && dateObj.y) {
+                return new Date(Date.UTC(dateObj.y, dateObj.m - 1, dateObj.d, dateObj.H || 0, dateObj.M || 0, dateObj.S || 0)).toISOString();
+            }
+        } catch(e) {}
+    }
+    
+    let str = String(rawDate).trim();
+    let cleanStr = str.replace(',', '');
+    let d = new Date(cleanStr);
+    if (!isNaN(d.getTime())) return d.toISOString();
+
+    const parts = str.split(/[/,\s]+/);
+    if (parts.length >= 3) {
+        const day = parseInt(parts[0]);
+        const month = parseInt(parts[1]) - 1;
+        const year = parseInt(parts[2]);
+        if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
+            const d2 = new Date(year < 100 ? 2000 + year : year, month, day);
+            if (!isNaN(d2.getTime())) return d2.toISOString();
+        }
+    }
+
+    return new Date().toISOString();
+}
+
 router.post('/backup/import-excel', uploadMem.single('excelFile'), async (req, res) => {
     try {
         if (!req.file) {
@@ -744,87 +940,148 @@ router.post('/backup/import-excel', uploadMem.single('excelFile'), async (req, r
         let importedBills = 0;
         let importedExpenses = 0;
         let importedCustomers = 0;
+        let autoBillCounter = 1;
 
-        // Parse Bills & Sales sheet
-        const billsSheetName = wb.SheetNames.find(s => s.toLowerCase().includes('bill') || s.toLowerCase().includes('sale')) || wb.SheetNames[0];
-        if (billsSheetName && wb.Sheets[billsSheetName]) {
-            const rows = XLSX.utils.sheet_to_json(wb.Sheets[billsSheetName]);
+        for (let sheetName of wb.SheetNames) {
+            const sheet = wb.Sheets[sheetName];
+            if (!sheet) continue;
+            
+            const rows = XLSX.utils.sheet_to_json(sheet);
+            if (!rows || rows.length === 0) continue;
+
+            const isExpenseSheet = sheetName.toLowerCase().includes('expense');
+            const isCustomerSheet = sheetName.toLowerCase().includes('customer');
+
             for (let r of rows) {
-                const billNumber = r['Bill Number'] || r['bill_number'] || r['Bill No'];
-                if (!billNumber || String(billNumber).startsWith('Info')) continue;
+                if (isExpenseSheet) {
+                    const category = getFlexValue(r, ['category', 'category name', 'type']) || 'General';
+                    const amount = parseFloat(getFlexValue(r, ['amount', 'amount (₹)', 'cost']) || 0);
+                    if (category || amount > 0) {
+                        const rawDate = getFlexValue(r, ['date', 'expense date']);
+                        const date = parseFlexDate(rawDate);
+                        const note = getFlexValue(r, ['note', 'notes', 'description']) || null;
+                        await db.execute({
+                            sql: 'INSERT INTO expenses (date, category, amount, note) VALUES (?, ?, ?, ?)',
+                            args: [date, category, amount, note]
+                        });
+                        importedExpenses++;
+                        continue;
+                    }
+                }
 
-                const phone = r['Customer Phone'] || r['customer_phone'] || r['Phone'] || null;
-                const name = r['Customer Name'] || r['customer_name_snapshot'] || r['Name'] || null;
-                const address = r['Delivery Address'] || r['address_snapshot'] || r['Address'] || null;
-                const items = r['Items JSON'] || r['items'] || '[]';
-                const subtotal = parseFloat(r['Subtotal (₹)'] || r['subtotal'] || 0);
-                const total_rent = parseFloat(r['Total Rent (₹)'] || r['total_rent'] || 0);
-                const grand_total = parseFloat(r['Grand Total (₹)'] || r['grand_total'] || (subtotal + total_rent));
-                const payment_status = String(r['Payment Status'] || r['payment_status'] || 'UNPAID').toLowerCase();
-                const amount_paid = parseFloat(r['Amount Paid (₹)'] || r['amount_paid'] || 0);
-                const rawDate = r['Date'] || r['date'];
-                const date = rawDate ? new Date(rawDate).toISOString() : new Date().toISOString();
+                if (isCustomerSheet) {
+                    const phone = getFlexValue(r, ['phone', 'customer phone', 'mobile', 'contact']);
+                    const name = getFlexValue(r, ['name', 'customer name', 'customer']);
+                    const address = getFlexValue(r, ['last known address', 'address', 'location']);
+                    if (phone) {
+                        const existingCust = mapRow(await db.execute({ sql: 'SELECT * FROM customers WHERE phone = ?', args: [String(phone)] }));
+                        if (!existingCust) {
+                            await db.execute({
+                                sql: 'INSERT INTO customers (phone, name, last_known_address) VALUES (?, ?, ?)',
+                                args: [String(phone), name ? String(name) : null, address ? String(address) : null]
+                            });
+                            importedCustomers++;
+                        }
+                        continue;
+                    }
+                }
 
-                // Save Customer
+                let billNumberRaw = getFlexValue(r, ['bill_number', 'bill number', 'bill no', 'billno', 'bill', 'invoice no', 'invoiceno', 'no', 'sr no', 'id']);
+                const itemVal = getFlexValue(r, ['item', 'item name', 'product', 'items summary', 'items json', 'items']);
+                const amountVal = getFlexValue(r, ['amount', 'grand total', 'subtotal', 'total', 'rate', 'price']);
+
+                if (!billNumberRaw && !itemVal && !amountVal) continue;
+                if (billNumberRaw && String(billNumberRaw).startsWith('Info')) continue;
+
+                let billNumber = '';
+                if (billNumberRaw) {
+                    const strNum = String(billNumberRaw).trim();
+                    if (/^\d+$/.test(strNum)) {
+                        billNumber = `JJT-${strNum.padStart(4, '0')}`;
+                    } else if (strNum.toLowerCase().startsWith('jjt-') || strNum.toLowerCase().startsWith('bill-') || strNum.toLowerCase().startsWith('temp-')) {
+                        billNumber = strNum.toUpperCase();
+                    } else {
+                        billNumber = strNum;
+                    }
+                } else {
+                    billNumber = `JJT-IMP-${String(autoBillCounter++).padStart(4, '0')}`;
+                }
+
+                const phone = getFlexValue(r, ['customer phone', 'phone', 'mobile', 'contact', 'customer_phone']) || null;
+                const name = getFlexValue(r, ['customer name', 'name', 'customer', 'customer_name_snapshot']) || null;
+                const address = getFlexValue(r, ['delivery address', 'address', 'location', 'address_snapshot']) || null;
+
+                let itemsJson = getFlexValue(r, ['items json', 'items_json']);
+                if (!itemsJson || typeof itemsJson !== 'string' || !itemsJson.trim().startsWith('[')) {
+                    const itemName = getFlexValue(r, ['item', 'item name', 'product', 'items summary', 'items']) || 'General Product';
+                    const qty = parseFloat(getFlexValue(r, ['quantity', 'qty', 'count']) || 1);
+                    const rate = parseFloat(getFlexValue(r, ['rate', 'price', 'selling price']) || 0);
+                    const rent = parseFloat(getFlexValue(r, ['rent', 'total rent', 'delivery rent', 'bhada']) || 0);
+                    
+                    itemsJson = JSON.stringify([{
+                        name: String(itemName),
+                        quantity: qty > 0 ? qty : 1,
+                        price: rate,
+                        rent: rent,
+                        cost_price: 0
+                    }]);
+                }
+
+                const subtotal = parseFloat(getFlexValue(r, ['subtotal', 'subtotal (₹)', 'sub total']) || 0);
+                const total_rent = parseFloat(getFlexValue(r, ['total rent', 'total rent (₹)', 'rent', 'delivery rent']) || 0);
+                let grand_total = parseFloat(getFlexValue(r, ['grand total', 'grand total (₹)', 'total', 'amount', 'amount (₹)', 'grand_total']) || 0);
+
+                if (!grand_total && (subtotal || total_rent)) {
+                    grand_total = subtotal + total_rent;
+                }
+
+                const rawStatus = getFlexValue(r, ['payment status', 'status', 'paid status']) || 'unpaid';
+                const payment_status = String(rawStatus).toLowerCase().includes('paid') ? (String(rawStatus).toLowerCase().includes('unpaid') ? 'unpaid' : (String(rawStatus).toLowerCase().includes('partial') ? 'partial' : 'paid')) : 'unpaid';
+                
+                const amount_paid = parseFloat(getFlexValue(r, ['amount paid', 'amount paid (₹)', 'paid']) || (payment_status === 'paid' ? grand_total : 0));
+                
+                const rawDate = getFlexValue(r, ['date', 'bill date', 'created at']);
+                const date = parseFlexDate(rawDate);
+
                 if (phone) {
-                    const existingCust = mapRow(await db.execute({ sql: 'SELECT * FROM customers WHERE phone = ?', args: [phone] }));
+                    const phoneStr = String(phone).trim();
+                    const existingCust = mapRow(await db.execute({ sql: 'SELECT * FROM customers WHERE phone = ?', args: [phoneStr] }));
                     if (!existingCust) {
                         await db.execute({
                             sql: 'INSERT INTO customers (phone, name, last_known_address) VALUES (?, ?, ?)',
-                            args: [phone, name, address]
+                            args: [phoneStr, name ? String(name) : null, address ? String(address) : null]
                         });
                         importedCustomers++;
                     }
                 }
 
-                // Check existing bill
                 const existingBill = mapRow(await db.execute({ sql: 'SELECT id FROM bills WHERE bill_number = ?', args: [billNumber] }));
+                console.log(`[EXCEL IMPORT] Processing Bill: Number=${billNumber}, Phone=${phone}, Name=${name}, Total=₹${grand_total}, Status=${payment_status}, Existing=${Boolean(existingBill)}`);
                 if (!existingBill) {
                     await db.execute({
                         sql: `INSERT INTO bills (
                             bill_number, customer_phone, customer_name_snapshot, address_snapshot,
                             items, subtotal, total_rent, grand_total, date, payment_status, amount_paid
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                        args: [billNumber, phone, name, address, items, subtotal, total_rent, grand_total, date, payment_status, amount_paid]
+                        args: [billNumber, phone ? String(phone) : null, name ? String(name) : null, address ? String(address) : null, itemsJson, subtotal, total_rent, grand_total, date, payment_status, amount_paid]
                     });
                     importedBills++;
                 } else if (importMode === 'merge') {
                     await db.execute({
                         sql: `UPDATE bills SET customer_phone = ?, customer_name_snapshot = ?, address_snapshot = ?, items = ?, subtotal = ?, total_rent = ?, grand_total = ?, payment_status = ?, amount_paid = ? WHERE bill_number = ?`,
-                        args: [phone, name, address, items, subtotal, total_rent, grand_total, payment_status, amount_paid, billNumber]
+                        args: [phone ? String(phone) : null, name ? String(name) : null, address ? String(address) : null, itemsJson, subtotal, total_rent, grand_total, payment_status, amount_paid, billNumber]
                     });
                     importedBills++;
                 }
             }
         }
 
-        // Parse Expenses Sheet
-        const expSheetName = wb.SheetNames.find(s => s.toLowerCase().includes('expense'));
-        if (expSheetName && wb.Sheets[expSheetName]) {
-            const expRows = XLSX.utils.sheet_to_json(wb.Sheets[expSheetName]);
-            for (let e of expRows) {
-                const category = e['Category'] || e['category'];
-                const amount = parseFloat(e['Amount (₹)'] || e['amount'] || 0);
-                if (!category && !amount) continue;
-
-                const rawDate = e['Date'] || e['date'];
-                const date = rawDate ? new Date(rawDate).toISOString() : new Date().toISOString();
-                const note = e['Note'] || e['note'] || null;
-
-                await db.execute({
-                    sql: 'INSERT INTO expenses (date, category, amount, note) VALUES (?, ?, ?, ?)',
-                    args: [date, category || 'General', amount, note]
-                });
-                importedExpenses++;
-            }
-        }
-
-        const msg = `Excel import successful! Restored ${importedBills} Bills, ${importedExpenses} Expenses, and ${importedCustomers} Customers.`;
+        const msg = `Excel import completed successfully! Imported / Updated: ${importedBills} Bills, ${importedExpenses} Expenses, and ${importedCustomers} Customers.`;
         res.redirect('/admin/backup?success=1&msg=' + encodeURIComponent(msg));
 
     } catch (err) {
         console.error('Excel Import Error:', err);
-        res.redirect('/admin/backup?error=1&msg=' + encodeURIComponent('Failed to parse and import Excel file. Please ensure valid file format.'));
+        res.redirect('/admin/backup?error=1&msg=' + encodeURIComponent('Failed to parse and import Excel file. Error: ' + err.message));
     }
 });
 

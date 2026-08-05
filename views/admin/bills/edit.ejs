@@ -1,0 +1,521 @@
+<%- include('../../partials/header') %>
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <h2>✏️ Edit Bill: <%= bill.bill_number %></h2>
+    <div>
+        <a href="/admin/ledgers" class="btn btn-secondary">← Back to Ledgers</a>
+        <a href="/admin/bills/<%= bill.id %>" class="btn btn-primary" style="margin-left: 10px;">👁️ View Bill</a>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+    
+    <!-- Left Column: Customer & Item Selection -->
+    <div>
+        <div class="admin-card">
+            <h3>Customer Details</h3>
+            <style>
+                .customer-search-row {
+                    padding: 10px 14px;
+                    border-bottom: 1px solid #f0f0f0;
+                    cursor: pointer;
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    transition: background 0.15s ease;
+                }
+                .customer-search-row:last-child {
+                    border-bottom: none;
+                }
+                .customer-search-row:hover {
+                    background-color: #f0fdf4 !important;
+                }
+                mark.search-hl {
+                    background-color: #fef08a;
+                    color: #000;
+                    padding: 0 2px;
+                    border-radius: 2px;
+                }
+            </style>
+            <div class="form-group" style="position: relative;">
+                <label>Phone Number (Primary)</label>
+                <input type="tel" id="customer-phone" name="customer_phone_search_no_autofill" class="form-control" value="<%= bill.customer_phone || '' %>" placeholder="Enter phone or name to search..." autocomplete="off" oninput="liveCustomerSearch('phone')" onfocus="liveCustomerSearch('phone')" onblur="handleCustomerBlur('phone')">
+                <div id="phone-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
+                <small id="customer-status" style="color: green; display: <%= bill.customer_phone ? 'block' : 'none' %>;">Existing customer linked!</small>
+            </div>
+            <div class="form-group" style="position: relative;">
+                <label>Name</label>
+                <input type="text" id="customer-name" name="customer_name_search_no_autofill" class="form-control" value="<%= bill.customer_name_snapshot || '' %>" placeholder="Enter name or phone to search..." autocomplete="off" oninput="liveCustomerSearch('name')" onfocus="liveCustomerSearch('name')" onblur="handleCustomerBlur('name')">
+                <div id="name-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
+            </div>
+            <div class="form-group">
+                <label>Delivery Address</label>
+                <textarea id="customer-address" class="form-control" rows="2" placeholder="Address for this specific bill"><%= bill.address_snapshot || '' %></textarea>
+                <small>Last known: <a href="#" id="last-address-link" onclick="useLastAddress(event)" style="display: none; color: var(--primary-color);"></a></small>
+            </div>
+            <div class="form-group" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 12px;">
+                <label style="font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
+                    <span>Bill Date (Customize Date)</span>
+                </label>
+                <input type="datetime-local" id="bill-date" class="form-control" style="margin-top: 5px;" value="<%= bill.date ? new Date(new Date(bill.date).getTime() - (new Date(bill.date).getTimezoneOffset() * 60000)).toISOString().slice(0, 16) : '' %>">
+            </div>
+        </div>
+
+        <div class="admin-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3 style="margin: 0;">Add / Modify Item</h3>
+                <a href="/admin/products" target="_blank" style="font-size: 0.85rem; color: var(--primary-color); font-weight: 600; text-decoration: none;">⚙️ Product & Price Settings</a>
+            </div>
+
+            <div class="form-group">
+                <label>Select Product</label>
+                <select id="product-select" class="form-control" onchange="handleProductSelect()">
+                    <option value="">-- Choose Product --</option>
+                    <% products.forEach(p => { %>
+                        <option value='<%= JSON.stringify(p) %>' data-id="<%= p.id %>"><%= p.name %></option>
+                    <% }) %>
+                </select>
+            </div>
+            
+            <div class="form-group" id="variant-group" style="display: none;">
+                <label>Select Variant / Load</label>
+                <select id="variant-select" class="form-control" onchange="handleVariantSelect()"></select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: 600;">Selling Price (₹)</label>
+                    <input type="number" step="0.01" id="item-override-price" class="form-control" placeholder="Rate">
+                </div>
+                <div>
+                    <label style="font-size: 0.85rem; font-weight: 600;">Delivery Rent / भाड़ा (₹)</label>
+                    <input type="number" step="0.01" id="item-override-rent" class="form-control" placeholder="Rent">
+                </div>
+            </div>
+
+            <div class="form-group" style="display: flex; gap: 10px;">
+                <div style="flex: 1;">
+                    <label style="font-size: 0.85rem; font-weight: 600;">Quantity</label>
+                    <input type="number" id="item-qty" class="form-control" value="1" min="1" onchange="recalculateItemPriceRent()">
+                </div>
+                <div style="flex: 1;">
+                    <label>&nbsp;</label>
+                    <button onclick="addItem()" class="btn btn-primary" style="width: 100%;">+ Add to Bill</button>
+                </div>
+            </div>
+            
+            <hr style="margin: 20px 0;">
+            <h4>Custom Item</h4>
+            <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                <input type="text" id="custom-name" class="form-control" placeholder="Item Name">
+                <input type="number" id="custom-price" class="form-control" placeholder="Price" style="width: 100px;">
+                <input type="number" id="custom-rent" class="form-control" placeholder="Rent" style="width: 100px;">
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <input type="number" id="custom-qty" class="form-control" value="1" min="1" style="width: 100px;">
+                <button onclick="addCustomItem()" class="btn btn-secondary" style="flex: 1;">Add Custom Item</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Bill Summary -->
+    <div>
+        <div class="admin-card" style="position: sticky; top: 80px;">
+            <h3>Edit Bill Summary</h3>
+            
+            <table class="table" style="font-size: 0.9rem;">
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Qty</th>
+                        <th>Rate</th>
+                        <th>Rent</th>
+                        <th>Total</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="bill-items-body">
+                    <!-- Items injected here -->
+                </tbody>
+            </table>
+            
+            <div style="margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <strong>Subtotal:</strong> <span id="bill-subtotal">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <strong>Total Rent:</strong> <span id="bill-rent">₹0.00</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 1.3rem; color: var(--primary-color);">
+                    <strong>Grand Total:</strong> <strong id="bill-grand">₹0.00</strong>
+                </div>
+                <div class="form-group" style="margin-top: 15px;">
+                    <label>Payment Status</label>
+                    <select id="payment-status" class="form-control">
+                        <option value="unpaid" <%= bill.payment_status === 'unpaid' ? 'selected' : '' %>>Unpaid</option>
+                        <option value="partial" <%= bill.payment_status === 'partial' ? 'selected' : '' %>>Partial</option>
+                        <option value="paid" <%= bill.payment_status === 'paid' ? 'selected' : '' %>>Paid</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button onclick="updateBill()" class="btn btn-primary" style="width: 100%; margin-top: 10px; font-size: 1.1rem; padding: 12px; background: #e65100; border-color: #ef6c00;">💾 Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentCustomer = null;
+    let billItems = <%- JSON.stringify(bill.parsedItems || []) %>;
+    let searchDebounce = null;
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+    }
+
+    function highlightMatch(text, query) {
+        if (!text) return '';
+        if (!query) return escapeHtml(text);
+        const escapedQuery = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const regex = new RegExp(`(${escapedQuery})`, 'gi');
+        return escapeHtml(text).replace(regex, '<mark class="search-hl">$1</mark>');
+    }
+
+    async function liveCustomerSearch(target = 'phone') {
+        const inputId = target === 'name' ? 'customer-name' : 'customer-phone';
+        const resultsId = target === 'name' ? 'name-search-results' : 'phone-search-results';
+        const inputEl = document.getElementById(inputId);
+        const resultsDiv = document.getElementById(resultsId);
+        
+        if (!inputEl || !resultsDiv) return;
+        const query = inputEl.value.trim();
+        
+        if (!query) {
+            resultsDiv.style.display = 'none';
+            return;
+        }
+        
+        clearTimeout(searchDebounce);
+        searchDebounce = setTimeout(async () => {
+            try {
+                const res = await fetch(`/admin/api/customers/search_all?query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+                
+                if (data.customers && data.customers.length > 0) {
+                    resultsDiv.innerHTML = data.customers.map(c => {
+                        const safePhone = (c.phone || '').replace(/'/g, "\\'");
+                        const safeName = (c.name || '').replace(/'/g, "\\'");
+                        const safeAddress = (c.last_known_address || '').replace(/'/g, "\\'");
+                        
+                        const primaryLine = target === 'name' 
+                            ? (c.name ? highlightMatch(c.name, query) : 'No Name') 
+                            : highlightMatch(c.phone, query);
+                        const secondaryLine = target === 'name'
+                            ? `📞 ${highlightMatch(c.phone, query)}`
+                            : `👤 ${c.name ? highlightMatch(c.name, query) : 'No Name'}`;
+
+                        return `
+                            <div class="customer-search-row" onmousedown="selectCustomer('${safePhone}', '${safeName}', '${safeAddress}')">
+                                <div>
+                                    <div style="font-weight: 700; color: #111; font-size: 0.95rem;">${primaryLine}</div>
+                                    <div style="color: #555; font-size: 0.85rem;">${secondaryLine}</div>
+                                    ${c.last_known_address ? `<div style="color: #888; font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px;">📍 ${escapeHtml(c.last_known_address)}</div>` : ''}
+                                </div>
+                                <span style="font-size: 0.75rem; background: #e8f5e9; color: #2e7d32; padding: 3px 8px; border-radius: 12px; font-weight: 600;">Select</span>
+                            </div>
+                        `;
+                    }).join('');
+                    resultsDiv.style.display = 'block';
+                } else {
+                    resultsDiv.innerHTML = '<div style="padding: 12px; color: #777; font-size: 0.88rem; text-align: center;">No matching customers found</div>';
+                    resultsDiv.style.display = 'block';
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }, 120);
+    }
+
+    function selectCustomer(phone, name, address) {
+        const phoneInput = document.getElementById('customer-phone');
+        const nameInput = document.getElementById('customer-name');
+        const addressInput = document.getElementById('customer-address');
+        const statusEl = document.getElementById('customer-status');
+        const linkEl = document.getElementById('last-address-link');
+        const phoneResults = document.getElementById('phone-search-results');
+        const nameResults = document.getElementById('name-search-results');
+
+        phoneInput.value = phone;
+        nameInput.value = name || '';
+        if (address) {
+            addressInput.value = address;
+            linkEl.textContent = address;
+            linkEl.style.display = 'inline';
+        } else {
+            linkEl.style.display = 'none';
+        }
+        
+        currentCustomer = { phone, name, last_known_address: address };
+        statusEl.style.display = 'block';
+        if (phoneResults) phoneResults.style.display = 'none';
+        if (nameResults) nameResults.style.display = 'none';
+    }
+
+    function handleCustomerBlur(target) {
+        setTimeout(() => {
+            const resultsId = target === 'name' ? 'name-search-results' : 'phone-search-results';
+            const resultsDiv = document.getElementById(resultsId);
+            if (resultsDiv) resultsDiv.style.display = 'none';
+        }, 200);
+    }
+
+    function useLastAddress(e) {
+        e.preventDefault();
+        if (currentCustomer && currentCustomer.last_known_address) {
+            document.getElementById('customer-address').value = currentCustomer.last_known_address;
+        }
+    }
+
+    function handleProductSelect() {
+        const select = document.getElementById('product-select');
+        const val = select.value;
+        const variantGroup = document.getElementById('variant-group');
+        const variantSelect = document.getElementById('variant-select');
+        const priceInput = document.getElementById('item-override-price');
+        const rentInput = document.getElementById('item-override-rent');
+        
+        variantSelect.innerHTML = '';
+        
+        if (!val) {
+            variantGroup.style.display = 'none';
+            priceInput.value = '';
+            rentInput.value = '';
+            return;
+        }
+
+        const product = JSON.parse(val);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+        
+        if (product.has_variants && product.variants) {
+            const variants = JSON.parse(product.variants);
+            variants.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = JSON.stringify(v);
+                opt.text = `${v.label} (₹${v.price} + ₹${v.rent} rent)`;
+                variantSelect.appendChild(opt);
+            });
+            variantGroup.style.display = 'block';
+            handleVariantSelect();
+        } else {
+            variantGroup.style.display = 'none';
+            priceInput.value = product.selling_price || 0;
+            rentInput.value = (product.delivery_rent || 0) * qty;
+        }
+    }
+
+    function handleVariantSelect() {
+        const variantSelect = document.getElementById('variant-select');
+        if (!variantSelect.value) return;
+        
+        const variant = JSON.parse(variantSelect.value);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+        
+        const select = document.getElementById('product-select');
+        let isBricks = false;
+        if (select.value) {
+            const product = JSON.parse(select.value);
+            if (product.name && product.name.toLowerCase().includes('brick')) {
+                isBricks = true;
+            }
+        }
+
+        document.getElementById('item-override-price').value = variant.price || 0;
+        
+        if (isBricks) {
+            document.getElementById('item-override-rent').value = calculateBricksRent(qty);
+        } else {
+            document.getElementById('item-override-rent').value = (variant.rent || 0) * qty;
+        }
+    }
+
+    function recalculateItemPriceRent() {
+        const select = document.getElementById('product-select');
+        if (!select.value) return;
+        const product = JSON.parse(select.value);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+        
+        if (product.has_variants) {
+            handleVariantSelect();
+        } else {
+            document.getElementById('item-override-rent').value = (product.delivery_rent || 0) * qty;
+        }
+    }
+
+    function calculateBricksRent(qty) {
+        let rent = 0;
+        let blocksOf500 = Math.floor(qty / 500);
+        rent += blocksOf500 * 300;
+        let remainder = qty % 500;
+        if (remainder > 0) {
+            if (remainder < 250) rent += 150;
+            else rent += 200;
+        }
+        return rent;
+    }
+
+    function addItem() {
+        const select = document.getElementById('product-select');
+        if (!select.value) return;
+        
+        const product = JSON.parse(select.value);
+        const qty = parseInt(document.getElementById('item-qty').value) || 1;
+        
+        let itemName = product.name;
+        let costPrice = product.cost_price;
+        
+        if (product.has_variants) {
+            const variantSelect = document.getElementById('variant-select');
+            if (!variantSelect.value) return;
+            const variant = JSON.parse(variantSelect.value);
+            itemName = `${product.name} - ${variant.label}`;
+        }
+
+        const priceInput = document.getElementById('item-override-price');
+        const rentInput = document.getElementById('item-override-rent');
+
+        const itemPrice = parseFloat(priceInput.value) || 0;
+        const itemRent = parseFloat(rentInput.value) || 0;
+
+        billItems.push({
+            name: itemName,
+            price: itemPrice,
+            rent: itemRent,
+            cost_price: costPrice,
+            quantity: qty
+        });
+        
+        renderBill();
+        
+        select.selectedIndex = 0;
+        document.getElementById('variant-group').style.display = 'none';
+        priceInput.value = '';
+        rentInput.value = '';
+        document.getElementById('item-qty').value = 1;
+    }
+
+    function addCustomItem() {
+        const name = document.getElementById('custom-name').value;
+        const price = parseFloat(document.getElementById('custom-price').value) || 0;
+        const rent = parseFloat(document.getElementById('custom-rent').value) || 0;
+        const qty = parseInt(document.getElementById('custom-qty').value) || 1;
+        
+        if (!name) return;
+        
+        billItems.push({
+            name: name,
+            price: price,
+            rent: rent * qty,
+            cost_price: 0,
+            quantity: qty
+        });
+        
+        renderBill();
+        
+        document.getElementById('custom-name').value = '';
+        document.getElementById('custom-price').value = '';
+        document.getElementById('custom-rent').value = '';
+        document.getElementById('custom-qty').value = 1;
+    }
+
+    function removeItem(index) {
+        billItems.splice(index, 1);
+        renderBill();
+    }
+
+    function renderBill() {
+        const tbody = document.getElementById('bill-items-body');
+        tbody.innerHTML = '';
+        
+        let subtotal = 0;
+        let totalRent = 0;
+        
+        billItems.forEach((item, index) => {
+            const itemTotal = (item.price * item.quantity);
+            subtotal += itemTotal;
+            totalRent += item.rent;
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.quantity}</td>
+                <td>₹${item.price.toFixed(2)}</td>
+                <td>₹${item.rent.toFixed(2)}</td>
+                <td>₹${(itemTotal + item.rent).toFixed(2)}</td>
+                <td><button onclick="removeItem(${index})" style="color: red; border: none; background: none; cursor: pointer;">&times;</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+        
+        document.getElementById('bill-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
+        document.getElementById('bill-rent').innerText = `₹${totalRent.toFixed(2)}`;
+        document.getElementById('bill-grand').innerText = `₹${(subtotal + totalRent).toFixed(2)}`;
+    }
+
+    async function updateBill() {
+        if (billItems.length === 0) {
+            alert('Add at least one item to the bill.');
+            return;
+        }
+        
+        const phone = document.getElementById('customer-phone').value.trim();
+        const name = document.getElementById('customer-name').value.trim();
+        const address = document.getElementById('customer-address').value.trim();
+        const custom_date = document.getElementById('bill-date').value;
+        
+        let subtotal = 0;
+        let totalRent = 0;
+        billItems.forEach(i => {
+            subtotal += i.price * i.quantity;
+            totalRent += i.rent;
+        });
+        
+        const payment_status = document.getElementById('payment-status').value;
+
+        const payload = {
+            phone, name, address,
+            items: JSON.stringify(billItems),
+            subtotal,
+            total_rent: totalRent,
+            grand_total: subtotal + totalRent,
+            payment_status,
+            custom_date
+        };
+        
+        try {
+            const res = await fetch('/admin/bills/update/<%= bill.id %>', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                alert('✅ Bill updated successfully!');
+                window.location.href = `/admin/bills/${data.billId}`;
+            } else {
+                alert('Failed to update bill.');
+            }
+        } catch (err) {
+            console.error(err);
+            alert('Error updating bill.');
+        }
+    }
+
+    // Render initial items on load
+    document.addEventListener('DOMContentLoaded', () => {
+        renderBill();
+    });
+</script>
+
+<%- include('../../partials/footer') %>

@@ -59,18 +59,18 @@
         </div>
 
         <div style="overflow-x: auto;">
-            <table class="table" style="width: 100%; border: 1px solid #eee;">
-                <thead>
-                    <tr style="background: #f8f9fa;">
-                        <th>Bill #</th>
-                        <th>Date</th>
-                        <th>Customer</th>
-                        <th>Items Summary</th>
-                        <th style="text-align: right;">Amount (₹)</th>
-                        <th style="text-align: right;">Paid (₹)</th>
-                        <th style="text-align: right;">Due (₹)</th>
-                        <th>Status</th>
-                        <th style="text-align: right;">Action</th>
+            <table class="table" style="width: 100%; border: 1px solid #ddd; border-collapse: collapse;">
+                <thead style="background: #2c3e50; color: #ffffff;">
+                    <tr style="background: #2c3e50;">
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Bill #</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Date</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Customer</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Items Summary</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Amount (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Paid (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Due (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Status</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,6 +120,12 @@
                                     <a href="/admin/bills/<%= b.id %>" target="_blank" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem; text-decoration: none;">
                                         👁️ See Full Bill
                                     </a>
+                                    <a href="/admin/bills/<%= b.id %>/edit" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem; text-decoration: none; margin-left: 4px; background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2;">
+                                        ✏️ Edit
+                                    </a>
+                                    <button onclick="deleteBill('<%= b.id %>', '<%= b.bill_number %>')" class="btn" style="padding: 4px 8px; font-size: 0.85rem; margin-left: 4px; background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; cursor: pointer; border-radius: 4px;" title="Delete Bill">
+                                        🗑️
+                                    </button>
                                 </td>
                             </tr>
                         <% }) %>
@@ -215,18 +221,18 @@
             </div>
         </div>
         
-        <table class="table" style="width: 100%; border: 1px solid #eee;">
-            <thead class="print-thead" style="background: var(--primary-color); color: #fff;">
-                <tr>
-                    <th style="color: #fff;">Bill #</th>
-                    <th style="color: #fff;">Date</th>
-                    <th style="color: #fff;">Address</th>
-                    <th style="color: #fff;">Items</th>
-                    <th style="color: #fff; text-align: right;">Bill Amount (₹)</th>
-                    <th style="color: #fff; text-align: right;">Paid (₹)</th>
-                    <th style="color: #fff; text-align: right;">Due (₹)</th>
-                    <th style="color: #fff;">Status</th>
-                    <th class="no-print" style="color: #fff;">Action</th>
+        <table class="table" style="width: 100%; border: 1px solid #ddd; border-collapse: collapse;">
+            <thead class="print-thead" style="background: #2c3e50; color: #ffffff;">
+                <tr style="background: #2c3e50;">
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Bill #</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Date</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Address</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Items</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Bill Amount (₹)</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Paid (₹)</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Due (₹)</th>
+                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Status</th>
+                    <th class="no-print" style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Action</th>
                 </tr>
             </thead>
             <tbody id="ledger-bills-body">
@@ -364,6 +370,12 @@ function renderBills() {
                 <a href="/admin/bills/${b.id}" target="_blank" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
                     👁️ See Full Bill
                 </a>
+                <a href="/admin/bills/${b.id}/edit" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.8rem; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; background: #fff3e0; color: #e65100; border: 1px solid #ffe0b2;">
+                    ✏️ Edit
+                </a>
+                <button onclick="deleteBill('${b.id}', '${b.bill_number}')" class="btn" style="padding: 4px 8px; font-size: 0.85rem; background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; cursor: pointer; border-radius: 4px;" title="Delete Bill">
+                    🗑️
+                </button>
                 ${amountDue > 0 ? `
                     <input type="number" id="pay-input-${b.id}" class="form-control" placeholder="₹" style="width: 70px; padding: 4px;">
                     <button onclick="recordPayment(${b.id})" class="btn btn-primary" style="padding: 4px 8px; font-size: 0.8rem;">Add</button>
@@ -516,6 +528,28 @@ async function recordCustomerLumpSumPayment() {
     } catch (err) {
         console.error(err);
         alert("Server error occurred.");
+    }
+}
+
+async function deleteBill(billId, billNumber) {
+    if (!confirm(`Are you sure you want to delete Bill ${billNumber || ('#' + billId)}? This action cannot be undone.`)) {
+        return;
+    }
+    try {
+        const res = await fetch(`/admin/bills/delete/${billId}`, {
+            method: 'POST',
+            headers: { 'Accept': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success) {
+            alert('Bill deleted successfully.');
+            location.reload();
+        } else {
+            alert('Failed to delete bill: ' + (data.error || 'Unknown error'));
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Error deleting bill.');
     }
 }
 

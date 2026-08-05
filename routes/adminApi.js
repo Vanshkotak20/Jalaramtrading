@@ -35,12 +35,10 @@ router.get('/customers/search_all', async (req, res) => {
     try {
         const searchTerm = `%${query}%`;
         const result = await db.execute({
-            sql: 'SELECT phone, name FROM customers WHERE phone LIKE ? OR name LIKE ? LIMIT 10',
+            sql: 'SELECT phone, name, last_known_address FROM customers WHERE phone LIKE ? OR name LIKE ? LIMIT 10',
             args: [searchTerm, searchTerm]
         });
         
-        // Let me just send the raw rows or use mapRows.
-        // I need to make sure mapRows is imported in adminApi.js.
         res.json({ customers: result.rows ? result.rows.map(r => {
             const obj = {};
             result.columns.forEach((c, i) => obj[c] = r[i]);
