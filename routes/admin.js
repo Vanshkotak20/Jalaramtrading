@@ -521,6 +521,29 @@ router.get('/bills/new', async (req, res) => {
     }
 });
 
+router.get('/bills/:id', async (req, res) => {
+    try {
+        const id = parseInt(req.params.id);
+        const bRes = await db.execute({
+            sql: 'SELECT * FROM bills WHERE id = ?',
+            args: [id]
+        });
+        const bill = mapRow(bRes);
+        if (!bill) {
+            return res.status(404).send('Bill not found');
+        }
+        try {
+            bill.parsedItems = JSON.parse(bill.items || '[]');
+        } catch (e) {
+            bill.parsedItems = [];
+        }
+        res.render('admin/bills/show', { bill });
+    } catch (err) {
+        console.error(err);
+        res.status(500).send('Error loading bill');
+    }
+});
+
 router.post('/bills', async (req, res) => {
     try {
         const { phone, name, address, items, subtotal, total_rent, grand_total, payment_status, custom_date } = req.body;
