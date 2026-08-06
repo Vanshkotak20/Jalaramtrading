@@ -19,50 +19,50 @@
     <div class="admin-card" id="printableStatement" style="background: #fff; padding: 30px; border-radius: 4px; border: 1px solid #d0d0d0; box-shadow: none;">
         
         <!-- Red Header Banner -->
-        <div style="text-align: center; border-bottom: 2px solid #a80000; padding-bottom: 15px; margin-bottom: 20px;">
-            <h1 style="color: #a80000; margin: 0; font-size: 2.2rem; font-weight: 800; font-family: sans-serif;">Jay Jalaram Trading</h1>
-            <p style="margin: 4px 0; color: #333; font-size: 0.95rem; font-weight: 500;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
-            <p style="margin: 2px 0; color: #333; font-size: 0.95rem;"><strong>Phone:</strong> +91 9327983137</p>
+        <div class="stmt-header-banner" style="text-align: center; border-bottom: 2px solid #a80000; padding-bottom: 15px; margin-bottom: 20px;">
+            <h1 class="stmt-title" style="color: #a80000; margin: 0; font-size: 2.2rem; font-weight: 800; font-family: sans-serif;">Jay Jalaram Trading</h1>
+            <p class="stmt-sub" style="margin: 4px 0; color: #333; font-size: 0.95rem; font-weight: 500;">Mahavir Jain society, Amber Cinema, Bapunagar, Ahmedabad</p>
+            <p class="stmt-sub" style="margin: 2px 0; color: #333; font-size: 0.95rem;"><strong>Phone:</strong> +91 9327983137</p>
             <div style="height: 2px; background: #a80000; margin-top: 12px;"></div>
         </div>
 
         <!-- Customer & Statement Meta -->
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; flex-wrap: wrap; gap: 20px;">
-            <div>
-                <span style="font-size: 0.78rem; text-transform: uppercase; color: #666; font-weight: 700; letter-spacing: 0.5px;">STATEMENT FOR CUSTOMER</span>
-                <h2 style="margin: 4px 0 6px 0; color: #111; font-size: 1.7rem; font-weight: 800;"><%= customer.name || 'Walk-in Customer' %></h2>
-                <p style="margin: 2px 0; font-size: 0.95rem; color: #333;"><strong>Phone:</strong> <%= customer.phone %></p>
+        <div class="stmt-meta-row" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 25px; flex-wrap: wrap; gap: 20px;">
+            <div class="stmt-cust-info">
+                <span class="stmt-meta-label" style="font-size: 0.78rem; text-transform: uppercase; color: #666; font-weight: 700; letter-spacing: 0.5px;">STATEMENT FOR CUSTOMER</span>
+                <h2 class="stmt-cust-name" style="margin: 4px 0 6px 0; color: #111; font-size: 1.7rem; font-weight: 800;"><%= customer.name || 'Walk-in Customer' %></h2>
+                <p class="stmt-cust-detail" style="margin: 2px 0; font-size: 0.95rem; color: #333;"><strong>Phone:</strong> <%= customer.phone %></p>
                 <% if (customer.last_known_address) { %>
-                    <p style="margin: 2px 0; font-size: 0.95rem; color: #333;"><strong>Address:</strong> <%= customer.last_known_address %></p>
+                    <p class="stmt-cust-detail" style="margin: 2px 0; font-size: 0.95rem; color: #333;"><strong>Address:</strong> <%= customer.last_known_address %></p>
                 <% } %>
             </div>
-            <div style="text-align: right;">
-                <span style="display: inline-block; background: #fff3e0; color: #d9534f; border: 1px solid #ffccbc; padding: 6px 14px; border-radius: 16px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px;">
+            <div class="stmt-doc-info" style="text-align: right;">
+                <span class="stmt-tag" style="display: inline-block; background: #fff3e0; color: #d9534f; border: 1px solid #ffccbc; padding: 6px 14px; border-radius: 16px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; margin-bottom: 8px;">
                     COMBINED OUTSTANDING BILL STATEMENT
                 </span>
-                <p style="margin: 4px 0 2px 0; font-size: 0.92rem; color: #444;"><strong>Date:</strong> <%= new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %></p>
-                <p style="margin: 2px 0; font-size: 0.92rem; color: #444;"><strong>Unpaid Bills Count:</strong> <%= unpaidBills.length %></p>
+                <p class="stmt-doc-detail" style="margin: 4px 0 2px 0; font-size: 0.92rem; color: #444;"><strong>Date:</strong> <%= new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) %></p>
+                <p class="stmt-doc-detail" style="margin: 2px 0; font-size: 0.92rem; color: #444;"><strong>Unpaid Bills Count:</strong> <%= unpaidBills.length %></p>
             </div>
         </div>
 
         <!-- KPI Financial Summary Row -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; background: #ffffff; text-align: center;">
-            <div style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
-                <span style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL BILLED AMOUNT</span>
-                <div style="font-size: 1.35rem; font-weight: 800; color: #111; margin-top: 4px;">₹<%= totalGrand.toFixed(2) %></div>
+        <div class="stmt-kpi-row" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; background: #ffffff; text-align: center;">
+            <div class="stmt-kpi-box" style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
+                <span class="stmt-kpi-label" style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL BILLED AMOUNT</span>
+                <div class="stmt-kpi-val" style="font-size: 1.35rem; font-weight: 800; color: #111; margin-top: 4px;">₹<%= totalGrand.toFixed(2) %></div>
             </div>
-            <div style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
-                <span style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL AMOUNT PAID</span>
-                <div style="font-size: 1.35rem; font-weight: 800; color: #2e7d32; margin-top: 4px;">₹<%= totalPaid.toFixed(2) %></div>
+            <div class="stmt-kpi-box" style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
+                <span class="stmt-kpi-label" style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL AMOUNT PAID</span>
+                <div class="stmt-kpi-val" style="font-size: 1.35rem; font-weight: 800; color: #2e7d32; margin-top: 4px;">₹<%= totalPaid.toFixed(2) %></div>
             </div>
-            <div style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
-                <span style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL OUTSTANDING DUE</span>
-                <div style="font-size: 1.35rem; font-weight: 800; color: #c62828; margin-top: 4px;">₹<%= totalDue.toFixed(2) %></div>
+            <div class="stmt-kpi-box" style="border: 1px dashed #ccc; padding: 12px; border-radius: 6px; background: #fafafa;">
+                <span class="stmt-kpi-label" style="font-size: 0.75rem; color: #555; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">TOTAL OUTSTANDING DUE</span>
+                <div class="stmt-kpi-val" style="font-size: 1.35rem; font-weight: 800; color: #c62828; margin-top: 4px;">₹<%= totalDue.toFixed(2) %></div>
             </div>
         </div>
 
         <!-- Section Title -->
-        <h4 style="margin-top: 0; margin-bottom: 12px; color: #111; font-weight: 700; font-size: 1rem;">
+        <h4 class="stmt-sec-title" style="margin-top: 0; margin-bottom: 12px; color: #111; font-weight: 700; font-size: 1rem;">
             Detailed Unpaid Bills Breakdown
         </h4>
 
@@ -80,72 +80,74 @@
             %>
 
             <!-- Consolidated Table Matching Excel Mockup Exactly -->
-            <table style="width: 100%; border-collapse: collapse; font-size: 0.88rem; border: 1px solid #b0b0b0;">
-                <thead>
-                    <tr style="background-color: #ffebd9; border-bottom: 2px solid #999;">
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Date</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: left;">Address</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: left;">Item</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Quantity</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Rate (₹)</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Rent (₹)</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Amount (₹)</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Paid (₹)</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Remaining Due (₹)</th>
-                        <th style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <% unpaidBills.forEach(b => { 
-                        const items = b.parsedItems && b.parsedItems.length > 0 ? b.parsedItems : [{ name: 'General', quantity: 1, price: b.subtotal, rent: b.total_rent }];
-                        const billDateStr = new Date(b.date).toLocaleDateString('en-GB');
-                        const addressStr = b.address_snapshot || customer.last_known_address || '-';
-                        const billPaid = Number(b.amount_paid || 0);
-                        const billDue = Number(b.due || (b.grand_total - billPaid));
-
-                        grandTotalPaid += billPaid;
-                        grandTotalDue += billDue;
-
-                        items.forEach((item, idx) => {
-                            const qty = Number(item.quantity || 1);
-                            const rate = Number(item.price || 0);
-                            const rent = Number(item.rent || 0);
-                            const itemAmt = (rate * qty) + rent;
-
-                            grandTotalQty += qty;
-                            grandTotalAmount += itemAmt;
-                    %>
-                        <tr style="border-bottom: 1px solid #e0e0e0;">
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= billDateStr %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px;"><%= addressStr %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; font-weight: 500;"><%= item.name %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= qty %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: right;">₹<%= rate.toFixed(2) %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: right;">₹<%= rent.toFixed(2) %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; font-weight: 600;">₹<%= itemAmt.toFixed(2) %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; color: #2e7d32; font-weight: 600;"><%= idx === 0 ? ('₹' + billPaid.toFixed(2)) : '-' %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; color: #c62828; font-weight: 700;"><%= idx === 0 ? ('₹' + billDue.toFixed(2)) : '-' %></td>
-                            <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center; color: #c62828; font-weight: 700; text-transform: uppercase;">
-                                <%= idx === 0 ? b.payment_status : '' %>
-                            </td>
+            <div class="stmt-table-wrapper" style="overflow-x: auto;">
+                <table class="stmt-table" style="width: 100%; border-collapse: collapse; font-size: 0.88rem; border: 1px solid #b0b0b0;">
+                    <thead>
+                        <tr style="background-color: #ffebd9; border-bottom: 2px solid #999;">
+                            <th class="col-date" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Date</th>
+                            <th class="col-addr" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: left;">Address</th>
+                            <th class="col-item" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: left;">Item</th>
+                            <th class="col-qty" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Quantity</th>
+                            <th class="col-rate" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Rate (₹)</th>
+                            <th class="col-rent" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Rent (₹)</th>
+                            <th class="col-amt" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Amount (₹)</th>
+                            <th class="col-paid" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Paid (₹)</th>
+                            <th class="col-due" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: right;">Remaining Due (₹)</th>
+                            <th class="col-status" style="border: 1px solid #ccc; padding: 8px 6px; font-weight: 700; color: #000; text-align: center;">Status</th>
                         </tr>
-                    <% 
-                        });
-                    }); 
-                    %>
-                </tbody>
-                <tfoot>
-                    <tr style="background-color: #eef2e6; font-weight: 800; border-top: 2px solid #888;">
-                        <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: center;" colspan="3">TOTAL</td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: center;"><%= grandTotalQty %></td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px;" colspan="2"></td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #000;">₹<%= grandTotalAmount.toFixed(2) %></td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #2e7d32;">₹<%= grandTotalPaid.toFixed(2) %></td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #c62828;">₹<%= grandTotalDue.toFixed(2) %></td>
-                        <td style="border: 1px solid #ccc; padding: 9px 6px;"></td>
-                    </tr>
-                </tfoot>
-            </table>
+                    </thead>
+                    <tbody>
+                        <% unpaidBills.forEach(b => { 
+                            const items = b.parsedItems && b.parsedItems.length > 0 ? b.parsedItems : [{ name: 'General', quantity: 1, price: b.subtotal, rent: b.total_rent }];
+                            const billDateStr = new Date(b.date).toLocaleDateString('en-GB');
+                            const addressStr = b.address_snapshot || customer.last_known_address || '-';
+                            const billPaid = Number(b.amount_paid || 0);
+                            const billDue = Number(b.due || (b.grand_total - billPaid));
+
+                            grandTotalPaid += billPaid;
+                            grandTotalDue += billDue;
+
+                            items.forEach((item, idx) => {
+                                const qty = Number(item.quantity || 1);
+                                const rate = Number(item.price || 0);
+                                const rent = Number(item.rent || 0);
+                                const itemAmt = (rate * qty) + rent;
+
+                                grandTotalQty += qty;
+                                grandTotalAmount += itemAmt;
+                        %>
+                            <tr style="border-bottom: 1px solid #e0e0e0;">
+                                <td class="col-date" style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= billDateStr %></td>
+                                <td class="col-addr" style="border: 1px solid #ccc; padding: 7px 6px;"><%= addressStr %></td>
+                                <td class="col-item" style="border: 1px solid #ccc; padding: 7px 6px; font-weight: 500;"><%= item.name %></td>
+                                <td class="col-qty col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= qty %></td>
+                                <td class="col-rate col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: right;">₹<%= rate.toFixed(2) %></td>
+                                <td class="col-rent col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: right;">₹<%= rent.toFixed(2) %></td>
+                                <td class="col-amt col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; font-weight: 600;">₹<%= itemAmt.toFixed(2) %></td>
+                                <td class="col-paid col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; color: #2e7d32; font-weight: 600;"><%= idx === 0 ? ('₹' + billPaid.toFixed(2)) : '-' %></td>
+                                <td class="col-due col-num" style="border: 1px solid #ccc; padding: 7px 6px; text-align: right; color: #c62828; font-weight: 700;"><%= idx === 0 ? ('₹' + billDue.toFixed(2)) : '-' %></td>
+                                <td class="col-status" style="border: 1px solid #ccc; padding: 7px 6px; text-align: center; color: #c62828; font-weight: 700; text-transform: uppercase;">
+                                    <%= idx === 0 ? b.payment_status : '' %>
+                                </td>
+                            </tr>
+                        <% 
+                            });
+                        }); 
+                        %>
+                    </tbody>
+                    <tfoot>
+                        <tr style="background-color: #eef2e6; font-weight: 800; border-top: 2px solid #888;">
+                            <td style="border: 1px solid #ccc; padding: 9px 6px; text-align: center;" colspan="3">TOTAL</td>
+                            <td class="col-qty col-num" style="border: 1px solid #ccc; padding: 9px 6px; text-align: center;"><%= grandTotalQty %></td>
+                            <td class="col-num" style="border: 1px solid #ccc; padding: 9px 6px;" colspan="2"></td>
+                            <td class="col-amt col-num" style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #000;">₹<%= grandTotalAmount.toFixed(2) %></td>
+                            <td class="col-paid col-num" style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #2e7d32;">₹<%= grandTotalPaid.toFixed(2) %></td>
+                            <td class="col-due col-num" style="border: 1px solid #ccc; padding: 9px 6px; text-align: right; color: #c62828;">₹<%= grandTotalDue.toFixed(2) %></td>
+                            <td class="col-status" style="border: 1px solid #ccc; padding: 9px 6px;"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         <% } %>
 
         <div style="margin-top: 35px; text-align: center; color: #666; font-size: 0.85rem; border-top: 1px dashed #ccc; padding-top: 15px;">
@@ -187,10 +189,158 @@
 
 <style>
     @media print {
-        body * { visibility: hidden; }
-        header, .admin-nav, footer, .no-print, button, a { display: none !important; }
-        #printableStatement, #printableStatement * { visibility: visible; }
-        #printableStatement { position: absolute; left: 0; top: 0; width: 100%; border: none; box-shadow: none; margin: 0; padding: 0; }
+        @page {
+            size: portrait;
+            margin: 6mm 6mm;
+        }
+
+        html, body {
+            background: #ffffff !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            font-family: system-ui, -apple-system, sans-serif !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body * { 
+            visibility: hidden; 
+        }
+
+        header, .admin-nav, footer, .no-print, button, a { 
+            display: none !important; 
+        }
+
+        #printableStatement, #printableStatement * { 
+            visibility: visible; 
+        }
+
+        #printableStatement { 
+            position: absolute !important; 
+            left: 0 !important; 
+            top: 0 !important; 
+            width: 100% !important; 
+            max-width: 100% !important;
+            border: none !important; 
+            box-shadow: none !important; 
+            margin: 0 !important; 
+            padding: 4px 6px !important;
+            box-sizing: border-box !important;
+        }
+
+        .stmt-header-banner {
+            padding-bottom: 8px !important;
+            margin-bottom: 12px !important;
+        }
+
+        .stmt-title {
+            font-size: 1.5rem !important;
+        }
+
+        .stmt-sub {
+            font-size: 0.8rem !important;
+            margin: 1px 0 !important;
+        }
+
+        .stmt-meta-row {
+            margin-bottom: 12px !important;
+            gap: 10px !important;
+            flex-wrap: nowrap !important;
+            display: flex !important;
+            justify-content: space-between !important;
+        }
+
+        .stmt-cust-name {
+            font-size: 1.25rem !important;
+            margin: 2px 0 4px 0 !important;
+        }
+
+        .stmt-meta-label, .stmt-cust-detail, .stmt-doc-detail {
+            font-size: 0.78rem !important;
+        }
+
+        .stmt-tag {
+            font-size: 0.7rem !important;
+            padding: 3px 8px !important;
+            margin-bottom: 4px !important;
+        }
+
+        .stmt-kpi-row {
+            gap: 8px !important;
+            margin-bottom: 12px !important;
+            display: grid !important;
+            grid-template-columns: repeat(3, 1fr) !important;
+        }
+
+        .stmt-kpi-box {
+            padding: 6px 8px !important;
+        }
+
+        .stmt-kpi-label {
+            font-size: 0.65rem !important;
+        }
+
+        .stmt-kpi-val {
+            font-size: 1.1rem !important;
+            margin-top: 2px !important;
+        }
+
+        .stmt-sec-title {
+            font-size: 0.88rem !important;
+            margin-bottom: 8px !important;
+        }
+
+        .stmt-table-wrapper {
+            overflow: visible !important;
+        }
+
+        .stmt-table {
+            width: 100% !important;
+            max-width: 100% !important;
+            font-size: 10px !important;
+            border-collapse: collapse !important;
+            table-layout: auto !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .stmt-table th, .stmt-table td {
+            padding: 4px 3px !important;
+            word-break: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+
+        .stmt-table th {
+            font-size: 9.5px !important;
+            background-color: #ffebd9 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        .col-date {
+            white-space: nowrap !important;
+            font-size: 9.5px !important;
+            width: 66px !important;
+        }
+
+        .col-addr {
+            max-width: 110px !important;
+        }
+
+        .col-item {
+            max-width: 95px !important;
+        }
+
+        .col-num {
+            white-space: nowrap !important;
+        }
+
+        .col-status {
+            white-space: nowrap !important;
+            font-size: 9px !important;
+            width: 50px !important;
+        }
     }
 </style>
 
