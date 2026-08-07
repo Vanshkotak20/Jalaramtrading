@@ -47,7 +47,7 @@
             <% } %>
             <% expenses.forEach(exp => { %>
                 <tr>
-                    <td><%= new Date(exp.date).toLocaleDateString() %></td>
+                    <td><% const d = new Date(exp.date); %><%= !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}` : exp.date %></td>
                     <td><%= exp.category %></td>
                     <td><strong>₹<%= exp.amount.toFixed(2) %></strong></td>
                     <td><%= exp.note || '-' %></td>

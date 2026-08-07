@@ -5,12 +5,18 @@
     <!-- Action Bar (No Print) -->
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px;" class="no-print">
         <a href="/admin/ledgers?phone=<%= customer.phone %>" class="btn btn-secondary">← Back to Ledgers</a>
-        <div style="display: flex; gap: 10px;">
-            <button onclick="shareOnWhatsApp()" class="btn" style="background: #25D366; color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; border: none; border-radius: 6px; cursor: pointer; padding: 8px 16px;">
-                📲 Share Statement on WhatsApp
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button onclick="sharePDFOnWhatsApp()" class="btn" style="background: #25D366; color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; border: none; border-radius: 6px; cursor: pointer; padding: 8px 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                📲 Share PDF on WhatsApp
+            </button>
+            <button onclick="downloadPDFStatement()" class="btn" style="background: #0288d1; color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; border: none; border-radius: 6px; cursor: pointer; padding: 8px 16px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                📥 Download PDF
+            </button>
+            <button onclick="shareOnWhatsApp()" class="btn" style="background: #128C7E; color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; border: none; border-radius: 6px; cursor: pointer; padding: 8px 16px;">
+                💬 Share Summary Text
             </button>
             <button onclick="window.print()" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
-                🖨️ Print Statement / Combined Bill
+                🖨️ Print Statement
             </button>
         </div>
     </div>
@@ -158,7 +164,90 @@
     </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script>
+    const customerPhone = "<%= customer.phone %>";
+    const customerName = "<%= (customer.name || 'Customer').replace(/[^a-zA-Z0-9]/g, '_') %>";
+    const fileName = `Statement_${customerName}_${customerPhone}.pdf`;
+
+    function getPdfOptions() {
+        return {
+            margin: [6, 6, 6, 6],
+            filename: fileName,
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, logging: false },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+    }
+
+    async function generatePdfBlob() {
+        const element = document.getElementById('printableStatement');
+        return html2pdf().set(getPdfOptions()).from(element).outputPdf('blob');
+    }
+
+    async function downloadPDFStatement() {
+        const element = document.getElementById('printableStatement');
+        const btn = event.currentTarget;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⌛ Generating PDF...';
+        btn.disabled = true;
+
+        try {
+            await html2pdf().set(getPdfOptions()).from(element).save();
+        } catch (err) {
+            console.error('PDF generation error:', err);
+            alert('Failed to generate PDF. Please try again or use Print.');
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    async function sharePDFOnWhatsApp() {
+        const btn = event.currentTarget;
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '⏳ Preparing PDF...';
+        btn.disabled = true;
+
+        try {
+            const pdfBlob = await generatePdfBlob();
+            const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+
+            const shareText = `Hello *<%= customer.name || 'Customer' %>*,\nHere is your outstanding statement PDF from *Jay Jalaram Trading*.\nTotal Outstanding Due: *₹<%= totalDue.toFixed(2) %>*`;
+
+            // Use Web Share API if supported (works natively on mobile phones with WhatsApp app installed)
+            if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+                await navigator.share({
+                    title: `Statement - ${customerName}`,
+                    text: shareText,
+                    files: [pdfFile]
+                });
+            } else {
+                // Fallback for Desktop/Browsers: Auto-download PDF + open WhatsApp chat with direct instruction
+                const fileUrl = URL.createObjectURL(pdfBlob);
+                const a = document.createElement('a');
+                a.href = fileUrl;
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                const waMessage = `${shareText}\n\n*(Note: Statement PDF downloaded as '${fileName}'. Please attach this PDF to the chat.)*`;
+                const waUrl = `https://wa.me/91${customerPhone.replace(/\D/g, '')}?text=${encodeURIComponent(waMessage)}`;
+                window.open(waUrl, '_blank');
+            }
+        } catch (err) {
+            console.error('Share PDF error:', err);
+            if (err.name !== 'AbortError') {
+                alert('Could not share PDF directly. Downloading PDF file instead...');
+                downloadPDFStatement();
+            }
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
     function shareOnWhatsApp() {
         const phone = "<%= customer.phone %>";
         const name = "<%= customer.name || 'Customer' %>";
