@@ -3,7 +3,7 @@
 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
     <h2>✏️ Edit Bill: <%= bill.bill_number %></h2>
     <div>
-        <a href="/admin/ledgers" class="btn btn-secondary">← Back to Ledgers</a>
+        <a href="/admin/ledgers<%= bill.customer_phone ? '?phone=' + encodeURIComponent(bill.customer_phone) : '' %>" class="btn btn-secondary">← Back to Ledgers</a>
         <a href="/admin/bills/<%= bill.id %>" class="btn btn-primary" style="margin-left: 10px;">👁️ View Bill</a>
     </div>
 </div>
@@ -502,7 +502,12 @@
             
             if (data.success) {
                 alert('✅ Bill updated successfully!');
-                window.location.href = `/admin/bills/${data.billId}`;
+                const targetPhone = phone || "<%= bill.customer_phone || '' %>";
+                if (targetPhone) {
+                    window.location.href = `/admin/ledgers?phone=${encodeURIComponent(targetPhone)}`;
+                } else {
+                    window.location.href = '/admin/ledgers';
+                }
             } else {
                 alert('Failed to update bill.');
             }

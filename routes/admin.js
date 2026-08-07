@@ -447,6 +447,18 @@ router.post('/bills/:id/pay', async (req, res) => {
             }
         }
 
+        // Record transaction in payments table
+        try {
+            const payMode = req.body.payment_method || 'Cash';
+            const payNote = req.body.note || `Payment for Bill #${targetBill.bill_number}`;
+            await db.execute({
+                sql: 'INSERT INTO payments (customer_phone, bill_id, amount, payment_method, note) VALUES (?, ?, ?, ?, ?)',
+                args: [customerPhone, id, amountEntered, payMode, payNote]
+            });
+        } catch (e) {
+            console.error("Payment insert log error:", e);
+        }
+
         res.json({
             success: true,
             amountEntered,
@@ -494,6 +506,18 @@ router.post('/customers/:phone/pay', async (req, res) => {
 
             remainingPayment -= payThis;
             billsPaidCount++;
+        }
+
+        // Record transaction in payments table
+        try {
+            const payMode = req.body.payment_method || 'Cash';
+            const payNote = req.body.note || 'Lump-Sum Customer Payment';
+            await db.execute({
+                sql: 'INSERT INTO payments (customer_phone, bill_id, amount, payment_method, note) VALUES (?, ?, ?, ?, ?)',
+                args: [phone, null, amountEntered, payMode, payNote]
+            });
+        } catch (e) {
+            console.error("Lump sum payment insert log error:", e);
         }
 
         res.json({

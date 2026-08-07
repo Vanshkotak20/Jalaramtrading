@@ -207,9 +207,18 @@
     </div>
     
     <div class="admin-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-            <h3 style="margin: 0;">Billing History</h3>
-            <div>
+        <!-- Option A: Sub-Tabs Navigation (Bills Breakdown vs Payments Received) -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+            <div style="display: flex; gap: 6px; background: #e0e0e0; padding: 4px; border-radius: 8px;" class="no-print">
+                <button id="tab-btn-bills" onclick="switchLedgerTab('bills')" class="btn" style="background: #2c3e50; color: #ffffff; font-weight: 700; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.2s;">
+                    📋 Bills Breakdown (Debits)
+                </button>
+                <button id="tab-btn-credits" onclick="switchLedgerTab('credits')" class="btn" style="background: transparent; color: #555; font-weight: 700; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; transition: all 0.2s;">
+                    💳 Payments Received (Credit Log)
+                </button>
+            </div>
+            
+            <div id="bills-filter-container">
                 <select id="ledger-filter" class="form-control no-print" onchange="renderBills()" style="width: auto;">
                     <option value="unpaid">Unpaid & Partial</option>
                     <option value="paid">Paid Only</option>
@@ -218,23 +227,50 @@
             </div>
         </div>
         
-        <table class="table" style="width: 100%; border: 1px solid #ddd; border-collapse: collapse;">
-            <thead class="print-thead" style="background: #2c3e50; color: #ffffff;">
-                <tr style="background: #2c3e50;">
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Date</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Address</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Items</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Bill Amount (₹)</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Paid (₹)</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Due (₹)</th>
-                    <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Status</th>
-                    <th class="no-print" style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Action</th>
-                </tr>
-            </thead>
-            <tbody id="ledger-bills-body">
-                <!-- Customer bills injected here -->
-            </tbody>
-        </table>
+        <!-- TAB 1: Bills Breakdown Table -->
+        <div id="tab-bills-content">
+            <table class="table" style="width: 100%; border: 1px solid #ddd; border-collapse: collapse;">
+                <thead class="print-thead" style="background: #2c3e50; color: #ffffff;">
+                    <tr style="background: #2c3e50;">
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Date</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Address</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Items</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Bill Amount (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Paid (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #34495e;">Due (₹)</th>
+                        <th style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Status</th>
+                        <th class="no-print" style="color: #ffffff !important; background: #2c3e50; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #34495e;">Action</th>
+                    </tr>
+                </thead>
+                <tbody id="ledger-bills-body">
+                    <!-- Customer bills injected here -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 2: Payments Received (Credit Log Option A) -->
+        <div id="tab-credits-content" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;" class="no-print">
+                <h4 style="margin: 0; color: #1b5e20; font-size: 1.05rem;">💳 Customer Payment Receipts & Credit Log</h4>
+                <button onclick="openAddPaymentModal()" class="btn" style="background: #2e7d32; color: #ffffff; font-weight: 600; padding: 6px 14px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.88rem;">
+                    ➕ Record New Payment / Credit
+                </button>
+            </div>
+
+            <table class="table" style="width: 100%; border: 1px solid #ddd; border-collapse: collapse;">
+                <thead style="background: #1b5e20; color: #ffffff;">
+                    <tr>
+                        <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #2e7d32;">Payment Date (DD/MM/YYYY)</th>
+                        <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #2e7d32;">Amount Received (₹)</th>
+                        <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #2e7d32;">Payment Mode</th>
+                        <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #2e7d32;">Note / Applied Bill</th>
+                    </tr>
+                </thead>
+                <tbody id="ledger-credits-body">
+                    <!-- Credit payments injected here -->
+                </tbody>
+            </table>
+        </div>
         
         <div class="print-only" style="margin-top: 40px; text-align: center; color: #666; font-size: 0.9rem;">
             <p>Thank you for your business!</p>
@@ -242,9 +278,150 @@
     </div>
 </div>
 
+<!-- Record Payment Modal -->
+<div id="add-payment-modal" class="no-print" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+    <div style="background: #ffffff; padding: 25px; border-radius: 8px; width: 90%; max-width: 450px; box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+        <h3 style="margin-top: 0; margin-bottom: 15px; color: #1b5e20;">💳 Record New Payment / Credit</h3>
+        
+        <div style="margin-bottom: 12px;">
+            <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">Payment Date:</label>
+            <input type="date" id="pay-modal-date" class="form-control" style="width: 100%;">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">Amount Received (₹):</label>
+            <input type="number" id="pay-modal-amount" class="form-control" placeholder="e.g. 5000" style="width: 100%;">
+        </div>
+
+        <div style="margin-bottom: 12px;">
+            <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">Payment Mode:</label>
+            <select id="pay-modal-mode" class="form-control" style="width: 100%;">
+                <option value="Cash">Cash</option>
+                <option value="UPI / GPay / PhonePe">UPI / GPay / PhonePe</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+                <option value="Cheque">Cheque</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 18px;">
+            <label style="display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 4px;">Note / Details:</label>
+            <input type="text" id="pay-modal-note" class="form-control" placeholder="e.g. Received via PhonePe / Advance" style="width: 100%;">
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button onclick="closeAddPaymentModal()" class="btn btn-secondary" style="padding: 8px 16px;">Cancel</button>
+            <button onclick="submitAddPaymentModal()" class="btn" style="background: #2e7d32; color: #fff; font-weight: 600; padding: 8px 16px;">Save Payment</button>
+        </div>
+    </div>
+</div>
+
 <script>
 let currentCustomer = null;
 let currentBills = [];
+let currentPayments = [];
+
+function switchLedgerTab(tab) {
+    const btnBills = document.getElementById('tab-btn-bills');
+    const btnCredits = document.getElementById('tab-btn-credits');
+    const contentBills = document.getElementById('tab-bills-content');
+    const contentCredits = document.getElementById('tab-credits-content');
+    const filterContainer = document.getElementById('bills-filter-container');
+
+    if (tab === 'bills') {
+        btnBills.style.background = '#2c3e50';
+        btnBills.style.color = '#ffffff';
+        btnCredits.style.background = 'transparent';
+        btnCredits.style.color = '#555';
+        contentBills.style.display = 'block';
+        contentCredits.style.display = 'none';
+        if (filterContainer) filterContainer.style.display = 'block';
+    } else {
+        btnCredits.style.background = '#1b5e20';
+        btnCredits.style.color = '#ffffff';
+        btnBills.style.background = 'transparent';
+        btnBills.style.color = '#555';
+        contentBills.style.display = 'none';
+        contentCredits.style.display = 'block';
+        if (filterContainer) filterContainer.style.display = 'none';
+        renderPayments();
+    }
+}
+
+function renderPayments() {
+    const tbody = document.getElementById('ledger-credits-body');
+    if (!currentPayments || currentPayments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #666; padding: 20px;">No credit/payment records found for this customer.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = currentPayments.map(p => {
+        const amt = Number(p.amount || 0).toFixed(2);
+        const dateStr = formatDate(p.created_at || p.date);
+        const methodStr = p.payment_method || 'Cash';
+        const noteStr = p.note || 'Customer Payment Received';
+
+        return `
+            <tr>
+                <td style="font-weight: 600;">${dateStr}</td>
+                <td style="text-align: right; color: #2e7d32; font-weight: 800; font-size: 1.05rem;">+ ₹${amt}</td>
+                <td><span style="background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; text-transform: uppercase;">${methodStr}</span></td>
+                <td style="color: #444; font-weight: 500;">${noteStr}</td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function openAddPaymentModal() {
+    if (!currentCustomer || !currentCustomer.phone) return;
+    document.getElementById('pay-modal-date').valueAsDate = new Date();
+    document.getElementById('pay-modal-amount').value = '';
+    document.getElementById('pay-modal-mode').value = 'Cash';
+    document.getElementById('pay-modal-note').value = '';
+    document.getElementById('add-payment-modal').style.display = 'flex';
+}
+
+function closeAddPaymentModal() {
+    document.getElementById('add-payment-modal').style.display = 'none';
+}
+
+async function submitAddPaymentModal() {
+    if (!currentCustomer || !currentCustomer.phone) return;
+
+    const dateVal = document.getElementById('pay-modal-date').value;
+    const amountVal = parseFloat(document.getElementById('pay-modal-amount').value);
+    const modeVal = document.getElementById('pay-modal-mode').value;
+    const noteVal = document.getElementById('pay-modal-note').value.trim() || 'Customer Payment Received';
+
+    if (!amountVal || amountVal <= 0) {
+        alert("Please enter a valid payment amount.");
+        return;
+    }
+
+    try {
+        const res = await fetch(`/admin/customers/${encodeURIComponent(currentCustomer.phone)}/pay`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                amount: amountVal,
+                payment_method: modeVal,
+                note: noteVal,
+                date: dateVal
+            })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+            closeAddPaymentModal();
+            alert(`Payment of ₹${amountVal.toFixed(2)} (${modeVal}) saved successfully!`);
+            loadLedger(currentCustomer.phone);
+        } else {
+            alert(data.error || "Failed to save payment.");
+        }
+    } catch (err) {
+        console.error(err);
+        alert("Server error occurred.");
+    }
+}
 
 function formatDate(dStr) {
     if (!dStr) return '-';
@@ -301,6 +478,7 @@ async function loadLedger(phone) {
         
         currentCustomer = data.customer;
         currentBills = data.bills;
+        currentPayments = data.payments || [];
         
         document.getElementById('ledger-name').innerText = currentCustomer.name || 'Walk-in Customer';
         document.getElementById('ledger-phone').innerText = currentCustomer.phone;
@@ -314,7 +492,9 @@ async function loadLedger(phone) {
             stmtBtn.href = `/admin/customers/${encodeURIComponent(phone)}/statement`;
         }
 
+        switchLedgerTab('bills');
         renderBills();
+        renderPayments();
         
         // Hide default overview and show customer ledger
         document.getElementById('default-activity-view').style.display = 'none';

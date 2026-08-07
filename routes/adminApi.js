@@ -81,7 +81,39 @@ router.get('/ledgers/:phone', async (req, res) => {
             });
         }
         
-        res.json({ customer, bills });
+        const pRes = await db.execute({
+            sql: 'SELECT * FROM payments WHERE customer_phone = ? ORDER BY created_at DESC, id DESC',
+            args: [phone]
+        });
+        
+        let payments = [];
+        if (pRes.rows) {
+            payments = pRes.rows.map(r => {
+                const obj = {};
+                pRes.columns.forEach((c, i) => obj[c] = r[i]);
+                return obj;
+            });
+        }
+        
+        const recordedBillIds = new Set(payments.map(p => Number(p.bill_id)).filter(id => Boolean(id)));
+        bills.forEach(b => {
+            const paid = Number(b.amount_paid || 0);
+            if (paid > 0 && !recordedBillIds.has(Number(b.id))) {
+                payments.push({
+                    id: `bill_${b.id}`,
+                    customer_phone: phone,
+                    bill_id: b.id,
+                    amount: paid,
+                    payment_method: 'Cash',
+                    note: `Payment for Bill #${b.bill_number}`,
+                    created_at: b.date || new Date().toISOString()
+                });
+            }
+        });
+
+        payments.sort((a, b) => new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0));
+
+        res.json({ customer, bills, payments });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Server error' });

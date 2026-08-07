@@ -140,12 +140,51 @@ async function setup() {
             note TEXT
         );
     `);
+
+    await db.execute(`
+        CREATE TABLE IF NOT EXISTS payments (
+            id ${idType},
+            customer_phone TEXT,
+            bill_id INTEGER,
+            amount REAL,
+            payment_method TEXT DEFAULT 'Cash',
+            note TEXT,
+            created_at ${dateType}
+        );
+    `);
     
     if (!isPg) {
         try {
             await db.execute('ALTER TABLE bills ADD COLUMN amount_paid REAL DEFAULT 0');
             await db.execute("UPDATE bills SET amount_paid = grand_total WHERE payment_status = 'paid'");
         } catch (e) {}
+    }
+
+    try {
+        const bRes = await db.execute("SELECT id, customer_phone, amount_paid, date, bill_number FROM bills WHERE amount_paid > 0");
+        if (bRes.rows && bRes.rows.length > 0) {
+            for (let row of bRes.rows) {
+                const bId = row[0];
+                const bPhone = row[1];
+                const bPaid = Number(row[2] || 0);
+                const bDate = row[3];
+                const bNum = row[4];
+                if (bPaid > 0 && bPhone) {
+                    const pCheck = await db.execute({
+                        sql: "SELECT id FROM payments WHERE bill_id = ?",
+                        args: [bId]
+                    });
+                    if (!pCheck.rows || pCheck.rows.length === 0) {
+                        await db.execute({
+                            sql: "INSERT INTO payments (customer_phone, bill_id, amount, payment_method, note, created_at) VALUES (?, ?, ?, 'Cash', ?, ?)",
+                            args: [bPhone, bId, bPaid, `Payment for Bill #${bNum}`, bDate]
+                        });
+                    }
+                }
+            }
+        }
+    } catch (e) {
+        console.error("Backfill payments error:", e);
     }
     
     const res = await db.execute('SELECT COUNT(*) as count FROM products');
