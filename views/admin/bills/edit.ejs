@@ -377,6 +377,30 @@
 
     function handleProductSelect() {
         const select = document.getElementById('product-select');
+    function handleProductKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const variantGroup = document.getElementById('variant-group');
+            if (variantGroup && variantGroup.style.display !== 'none') {
+                const varSelect = document.getElementById('variant-select');
+                if (varSelect) varSelect.focus();
+            } else {
+                const priceInput = document.getElementById('item-override-price');
+                if (priceInput) priceInput.focus();
+            }
+        }
+    }
+
+    function handleVariantKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const priceInput = document.getElementById('item-override-price');
+            if (priceInput) priceInput.focus();
+        }
+    }
+
+    function handleProductSelect() {
+        const select = document.getElementById('product-select');
         const val = select.value;
         const variantGroup = document.getElementById('variant-group');
         const variantSelect = document.getElementById('variant-select');
@@ -405,10 +429,14 @@
             });
             variantGroup.style.display = 'block';
             handleVariantSelect();
+            setTimeout(() => { variantSelect.focus(); }, 50);
         } else {
             variantGroup.style.display = 'none';
             priceInput.value = product.selling_price || 0;
             rentInput.value = (product.delivery_rent || 0) * qty;
+            setTimeout(() => {
+                if (priceInput) priceInput.focus();
+            }, 50);
         }
     }
 

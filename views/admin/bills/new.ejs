@@ -413,8 +413,8 @@
                 const varSelect = document.getElementById('variant-select');
                 if (varSelect) varSelect.focus();
             } else {
-                const qtyInput = document.getElementById('item-qty');
-                if (qtyInput) qtyInput.focus();
+                const priceInput = document.getElementById('item-override-price');
+                if (priceInput) priceInput.focus();
             }
         }
     }
@@ -422,8 +422,8 @@
     function handleVariantKeydown(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
-            const qtyInput = document.getElementById('item-qty');
-            if (qtyInput) qtyInput.focus();
+            const priceInput = document.getElementById('item-override-price');
+            if (priceInput) priceInput.focus();
         }
     }
 
@@ -467,8 +467,7 @@
                 rentInput.value = 0;
             }
             setTimeout(() => {
-                const qtyInput = document.getElementById('item-qty');
-                if (qtyInput) qtyInput.focus();
+                if (priceInput) priceInput.focus();
             }, 50);
         }
     }
