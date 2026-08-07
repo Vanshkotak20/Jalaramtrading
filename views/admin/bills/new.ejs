@@ -35,19 +35,19 @@
                 }
             </style>
             <div class="form-group" style="position: relative;">
-                <label>Phone Number (Primary)</label>
-                <input type="tel" id="customer-phone" name="customer_phone_search_no_autofill" class="form-control" placeholder="Enter phone or name to search..." autocomplete="off" oninput="liveCustomerSearch('phone')" onfocus="liveCustomerSearch('phone')" onblur="handleCustomerBlur('phone')">
-                <div id="phone-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
+                <label>Name</label>
+                <input type="text" id="customer-name" name="customer_name_search_no_autofill" class="form-control" placeholder="Enter name or phone to search..." autocomplete="off" oninput="liveCustomerSearch('name')" onfocus="liveCustomerSearch('name')" onblur="handleCustomerBlur('name')" onkeydown="handleFieldKeydown(event, 'name')">
+                <div id="name-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
                 <small id="customer-status" style="color: green; display: none;">Existing customer found!</small>
             </div>
             <div class="form-group" style="position: relative;">
-                <label>Name</label>
-                <input type="text" id="customer-name" name="customer_name_search_no_autofill" class="form-control" placeholder="Enter name or phone to search..." autocomplete="off" oninput="liveCustomerSearch('name')" onfocus="liveCustomerSearch('name')" onblur="handleCustomerBlur('name')">
-                <div id="name-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
+                <label>Phone Number (Primary)</label>
+                <input type="tel" id="customer-phone" name="customer_phone_search_no_autofill" class="form-control" placeholder="Enter phone or name to search..." autocomplete="off" oninput="liveCustomerSearch('phone')" onfocus="liveCustomerSearch('phone')" onblur="handleCustomerBlur('phone')" onkeydown="handleFieldKeydown(event, 'phone')">
+                <div id="phone-search-results" style="display: none; background: #fff; border: 1px solid var(--primary-color, #007bff); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.15); position: absolute; left: 0; right: 0; top: 100%; z-index: 1000; max-height: 250px; overflow-y: auto; margin-top: 4px;"></div>
             </div>
             <div class="form-group">
                 <label>Delivery Address</label>
-                <textarea id="customer-address" class="form-control" rows="2" placeholder="Address for this specific bill"></textarea>
+                <textarea id="customer-address" class="form-control" rows="2" placeholder="Address for this specific bill" onkeydown="handleFieldKeydown(event, 'address')"></textarea>
                 <small>Last known: <a href="#" id="last-address-link" onclick="useLastAddress(event)" style="display: none; color: var(--primary-color);"></a></small>
             </div>
             <div class="form-group" style="margin-top: 15px; border-top: 1px solid #eee; padding-top: 12px;">
@@ -67,7 +67,7 @@
 
             <div class="form-group">
                 <label>Select Product</label>
-                <select id="product-select" class="form-control" onchange="handleProductSelect()">
+                <select id="product-select" class="form-control" onchange="handleProductSelect()" onkeydown="handleProductKeydown(event)">
                     <option value="">-- Choose Product --</option>
                     <% products.forEach(p => { %>
                         <option value='<%= JSON.stringify(p) %>' data-id="<%= p.id %>"><%= p.name %></option>
@@ -77,24 +77,24 @@
             
             <div class="form-group" id="variant-group" style="display: none;">
                 <label>Select Variant / Load</label>
-                <select id="variant-select" class="form-control" onchange="handleVariantSelect()"></select>
+                <select id="variant-select" class="form-control" onchange="handleVariantSelect()" onkeydown="handleVariantKeydown(event)"></select>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
                 <div>
                     <label style="font-size: 0.85rem; font-weight: 600;">Selling Price (₹)</label>
-                    <input type="number" step="0.01" id="item-override-price" class="form-control" placeholder="Rate">
+                    <input type="number" step="0.01" id="item-override-price" class="form-control" placeholder="Rate" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('item-override-rent').focus();}">
                 </div>
                 <div>
                     <label style="font-size: 0.85rem; font-weight: 600;">Delivery Rent / भाड़ा (₹)</label>
-                    <input type="number" step="0.01" id="item-override-rent" class="form-control" placeholder="Rent">
+                    <input type="number" step="0.01" id="item-override-rent" class="form-control" placeholder="Rent" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('item-qty').focus();}">
                 </div>
             </div>
 
             <div class="form-group" style="display: flex; gap: 10px;">
                 <div style="flex: 1;">
                     <label style="font-size: 0.85rem; font-weight: 600;">Quantity</label>
-                    <input type="number" id="item-qty" class="form-control" value="1" min="1" onchange="recalculateItemPriceRent()">
+                    <input type="number" id="item-qty" class="form-control" value="1" min="1" onchange="recalculateItemPriceRent()" onkeydown="if(event.key==='Enter'){event.preventDefault();addItem();}">
                 </div>
                 <div style="flex: 1;">
                     <label>&nbsp;</label>
@@ -103,14 +103,17 @@
             </div>
             
             <hr style="margin: 20px 0;">
-            <h4>Custom Item</h4>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <h4 style="margin: 0;">Custom Item</h4>
+                <small style="color: #666;">Shortcut: <kbd>Alt + C</kbd></small>
+            </div>
             <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-                <input type="text" id="custom-name" class="form-control" placeholder="Item Name">
-                <input type="number" id="custom-price" class="form-control" placeholder="Price" style="width: 100px;">
-                <input type="number" id="custom-rent" class="form-control" placeholder="Rent" style="width: 100px;">
+                <input type="text" id="custom-name" class="form-control" placeholder="Item Name" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('custom-price').focus();}">
+                <input type="number" id="custom-price" class="form-control" placeholder="Price" style="width: 100px;" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('custom-rent').focus();}">
+                <input type="number" id="custom-rent" class="form-control" placeholder="Rent" style="width: 100px;" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('custom-qty').focus();}">
             </div>
             <div style="display: flex; gap: 10px;">
-                <input type="number" id="custom-qty" class="form-control" value="1" min="1" style="width: 100px;">
+                <input type="number" id="custom-qty" class="form-control" value="1" min="1" style="width: 100px;" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomItem();}">
                 <button onclick="addCustomItem()" class="btn btn-secondary" style="flex: 1;">Add Custom Item</button>
             </div>
         </div>
@@ -179,6 +182,93 @@
         return escapeHtml(text).replace(regex, '<mark class="search-hl">$1</mark>');
     }
 
+    let selectedSearchIndex = 0;
+
+    function updateSearchHighlight(resultsDiv) {
+        if (!resultsDiv) return;
+        const rows = resultsDiv.querySelectorAll('.customer-search-row');
+        rows.forEach((row, idx) => {
+            if (idx === selectedSearchIndex) {
+                row.classList.add('search-row-active');
+                row.style.backgroundColor = '#dcfce7';
+                row.style.borderLeft = '4px solid #2e7d32';
+                row.scrollIntoView({ block: 'nearest' });
+            } else {
+                row.classList.remove('search-row-active');
+                row.style.backgroundColor = '';
+                row.style.borderLeft = 'none';
+            }
+        });
+    }
+
+    function handleFieldKeydown(e, targetField) {
+        const phoneInput = document.getElementById('customer-phone');
+        const nameInput = document.getElementById('customer-name');
+        const addressInput = document.getElementById('customer-address');
+        const prodSelect = document.getElementById('product-select');
+
+        const resultsId = targetField === 'name' ? 'name-search-results' : 'phone-search-results';
+        const resultsDiv = document.getElementById(resultsId);
+        const isVisible = resultsDiv && resultsDiv.style.display !== 'none';
+        const rows = isVisible ? resultsDiv.querySelectorAll('.customer-search-row') : [];
+
+        if (e.key === 'ArrowDown') {
+            if (isVisible && rows.length > 0) {
+                e.preventDefault();
+                selectedSearchIndex++;
+                if (selectedSearchIndex >= rows.length) selectedSearchIndex = 0;
+                updateSearchHighlight(resultsDiv);
+            } else {
+                e.preventDefault();
+                if (targetField === 'name') {
+                    if (phoneInput) phoneInput.focus();
+                } else if (targetField === 'phone') {
+                    if (addressInput) addressInput.focus();
+                } else if (targetField === 'address') {
+                    if (prodSelect) prodSelect.focus();
+                }
+            }
+        } else if (e.key === 'ArrowUp') {
+            if (isVisible && rows.length > 0) {
+                e.preventDefault();
+                selectedSearchIndex--;
+                if (selectedSearchIndex < 0) selectedSearchIndex = rows.length - 1;
+                updateSearchHighlight(resultsDiv);
+            } else {
+                e.preventDefault();
+                if (targetField === 'phone') {
+                    if (nameInput) nameInput.focus();
+                } else if (targetField === 'address') {
+                    if (phoneInput) phoneInput.focus();
+                }
+            }
+        } else if (e.key === 'Enter') {
+            if (isVisible && rows.length > 0) {
+                e.preventDefault();
+                const targetIdx = selectedSearchIndex >= 0 && selectedSearchIndex < rows.length ? selectedSearchIndex : 0;
+                if (rows[targetIdx]) {
+                    rows[targetIdx].dispatchEvent(new MouseEvent('mousedown'));
+                }
+            } else {
+                if (targetField === 'address' && e.shiftKey) {
+                    return;
+                }
+                e.preventDefault();
+                if (targetField === 'name') {
+                    if (phoneInput) phoneInput.focus();
+                } else if (targetField === 'phone') {
+                    if (addressInput) addressInput.focus();
+                } else if (targetField === 'address') {
+                    if (prodSelect) prodSelect.focus();
+                }
+            }
+        } else if (e.key === 'Escape') {
+            if (isVisible) {
+                resultsDiv.style.display = 'none';
+            }
+        }
+    }
+
     async function liveCustomerSearch(target = 'phone') {
         const inputId = target === 'name' ? 'customer-name' : 'customer-phone';
         const resultsId = target === 'name' ? 'name-search-results' : 'phone-search-results';
@@ -200,7 +290,7 @@
                 const data = await res.json();
                 
                 if (data.customers && data.customers.length > 0) {
-                    resultsDiv.innerHTML = data.customers.map(c => {
+                    resultsDiv.innerHTML = data.customers.map((c, idx) => {
                         const safePhone = (c.phone || '').replace(/'/g, "\\'");
                         const safeName = (c.name || '').replace(/'/g, "\\'");
                         const safeAddress = (c.last_known_address || '').replace(/'/g, "\\'");
@@ -224,6 +314,8 @@
                         `;
                     }).join('');
                     resultsDiv.style.display = 'block';
+                    selectedSearchIndex = 0;
+                    updateSearchHighlight(resultsDiv);
                 } else {
                     resultsDiv.innerHTML = '<div style="padding: 12px; color: #777; font-size: 0.88rem; text-align: center;">No matching customers found</div>';
                     resultsDiv.style.display = 'block';
@@ -257,6 +349,15 @@
         statusEl.style.display = 'block';
         if (phoneResults) phoneResults.style.display = 'none';
         if (nameResults) nameResults.style.display = 'none';
+        selectedSearchIndex = 0;
+
+        // Auto-jump focus to Delivery Address as requested
+        setTimeout(() => {
+            if (addressInput) {
+                addressInput.focus();
+                addressInput.select();
+            }
+        }, 60);
     }
 
     function handleCustomerBlur(target) {
@@ -304,6 +405,28 @@
         }
     }
 
+    function handleProductKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const variantGroup = document.getElementById('variant-group');
+            if (variantGroup && variantGroup.style.display !== 'none') {
+                const varSelect = document.getElementById('variant-select');
+                if (varSelect) varSelect.focus();
+            } else {
+                const qtyInput = document.getElementById('item-qty');
+                if (qtyInput) qtyInput.focus();
+            }
+        }
+    }
+
+    function handleVariantKeydown(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const qtyInput = document.getElementById('item-qty');
+            if (qtyInput) qtyInput.focus();
+        }
+    }
+
     function handleProductSelect() {
         const select = document.getElementById('product-select');
         const val = select.value;
@@ -334,6 +457,7 @@
             });
             variantGroup.style.display = 'block';
             handleVariantSelect();
+            setTimeout(() => { variantSelect.focus(); }, 50);
         } else {
             variantGroup.style.display = 'none';
             priceInput.value = product.selling_price || 0;
@@ -342,6 +466,10 @@
             } else {
                 rentInput.value = 0;
             }
+            setTimeout(() => {
+                const qtyInput = document.getElementById('item-qty');
+                if (qtyInput) qtyInput.focus();
+            }, 50);
         }
     }
 
@@ -441,12 +569,13 @@
         
         renderBill();
         
-        // Reset inputs
+        // Reset inputs and return focus to product select
         select.selectedIndex = 0;
         document.getElementById('variant-group').style.display = 'none';
         priceInput.value = '';
         rentInput.value = '';
         document.getElementById('item-qty').value = 1;
+        setTimeout(() => { select.focus(); }, 50);
     }
 
     function addCustomItem() {
@@ -471,7 +600,23 @@
         document.getElementById('custom-price').value = '';
         document.getElementById('custom-rent').value = '';
         document.getElementById('custom-qty').value = 1;
+        setTimeout(() => {
+            const select = document.getElementById('product-select');
+            if (select) select.focus();
+        }, 50);
     }
+
+    // Global Keyboard Shortcuts (Ctrl + S / Ctrl + Enter to Save, Alt + C for Custom Item)
+    window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S' || e.key === 'Enter')) {
+            e.preventDefault();
+            saveBill();
+        } else if (e.altKey && (e.key === 'c' || e.key === 'C')) {
+            e.preventDefault();
+            const customName = document.getElementById('custom-name');
+            if (customName) customName.focus();
+        }
+    });
 
     function removeItem(index) {
         billItems.splice(index, 1);
@@ -615,13 +760,53 @@
         }
     }
 
-    // Initialize default bill-date on page load
+    // Initialize default bill-date on page load & Arrow Key Navigation
     document.addEventListener('DOMContentLoaded', () => {
         const now = new Date();
         now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         const dateEl = document.getElementById('bill-date');
         if (dateEl && !dateEl.value) {
             dateEl.value = now.toISOString().slice(0, 16);
+        }
+
+        // Arrow Key & Enter Navigation between Customer Details fields
+        const phoneInput = document.getElementById('customer-phone');
+        const nameInput = document.getElementById('customer-name');
+        const addressInput = document.getElementById('customer-address');
+
+        if (phoneInput && nameInput && addressInput) {
+            phoneInput.addEventListener('keydown', (e) => {
+                const resultsDiv = document.getElementById('phone-search-results');
+                const isDropdownVisible = resultsDiv && resultsDiv.style.display !== 'none' && resultsDiv.children.length > 0;
+                
+                if (e.key === 'ArrowDown' || (e.key === 'Enter' && !isDropdownVisible)) {
+                    e.preventDefault();
+                    nameInput.focus();
+                }
+            });
+
+            nameInput.addEventListener('keydown', (e) => {
+                const resultsDiv = document.getElementById('name-search-results');
+                const isDropdownVisible = resultsDiv && resultsDiv.style.display !== 'none' && resultsDiv.children.length > 0;
+
+                if (e.key === 'ArrowDown' || (e.key === 'Enter' && !isDropdownVisible)) {
+                    e.preventDefault();
+                    addressInput.focus();
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    phoneInput.focus();
+                }
+            });
+
+            addressInput.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    nameInput.focus();
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (dateEl) dateEl.focus();
+                }
+            });
         }
     });
 </script>
