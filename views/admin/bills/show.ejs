@@ -16,8 +16,20 @@
         </div>
         <div style="text-align: right;">
             <h3 style="margin-top: 0; color: #666; margin-bottom: 8px;">INVOICE</h3>
+            <%
+                function safeFormatBillDate(dStr) {
+                    if (!dStr) return '-';
+                    if (typeof dStr === 'string') {
+                        const m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                        if (m) return `${parseInt(m[3], 10)}/${parseInt(m[2], 10)}/${m[1]}`;
+                    }
+                    const d = new Date(dStr);
+                    if (isNaN(d.getTime())) return String(dStr);
+                    return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+                }
+            %>
             <p style="margin: 4px 0; color: #333;"><strong>Bill No:</strong> <%= bill.bill_number %></p>
-            <p style="margin: 4px 0; color: #333;"><strong>Date:</strong> <%= new Date(bill.date).toLocaleDateString('en-IN') %></p>
+            <p style="margin: 4px 0; color: #333;"><strong>Date:</strong> <%= safeFormatBillDate(bill.date) %></p>
             <p style="margin: 4px 0;">
                 <strong>Status:</strong> 
                 <span style="text-transform: uppercase; font-weight: bold; padding: 2px 8px; border-radius: 4px; color: <%= bill.payment_status === 'paid' ? '#2e7d32' : '#c62828' %>; background: <%= bill.payment_status === 'paid' ? '#e8f5e9' : '#ffebee' %>;">
@@ -59,7 +71,7 @@
                 totalAmt += itemAmt;
             %>
                 <tr style="border-bottom: 1px solid #e0e0e0;">
-                    <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= new Date(bill.date).toLocaleDateString('en-GB') %></td>
+                    <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= safeFormatBillDate(bill.date) %></td>
                     <td style="border: 1px solid #ccc; padding: 7px 6px;"><%= bill.address_snapshot || 'N/A' %></td>
                     <td style="border: 1px solid #ccc; padding: 7px 6px; font-weight: 500;"><%= item.name %></td>
                     <td style="border: 1px solid #ccc; padding: 7px 6px; text-align: center;"><%= qty %></td>

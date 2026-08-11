@@ -216,7 +216,7 @@ router.post('/expenses', async (req, res) => {
         const { date, category, amount, note } = req.body;
         await db.execute({
             sql: 'INSERT INTO expenses (date, category, amount, note) VALUES (?, ?, ?, ?)',
-            args: [new Date(date).toISOString(), category, parseFloat(amount), note || null]
+            args: [normalizeDateInput(date), category, parseFloat(amount), note || null]
         });
         res.redirect('/admin/expenses');
     } catch (err) {
@@ -556,11 +556,7 @@ router.get('/bills/:id/edit', async (req, res) => {
         if (!bill) {
             return res.status(404).send('Bill not found');
         }
-        try {
-            bill.parsedItems = JSON.parse(bill.items || '[]');
-        } catch (e) {
-            bill.parsedItems = [];
-        }
+        bill.parsedItems = safeParseItems(bill.items);
         
         const pRes = await db.execute('SELECT * FROM products');
         const products = mapRows(pRes);
@@ -608,7 +604,7 @@ router.post('/bills/update/:id', async (req, res) => {
             if (newAmountPaid > parsedGrandTotal) newAmountPaid = parsedGrandTotal;
         }
 
-        const billDate = custom_date ? new Date(custom_date).toISOString() : (currentBill ? currentBill.date : new Date().toISOString());
+        const billDate = custom_date ? normalizeDateInput(custom_date) : (currentBill ? currentBill.date : new Date().toISOString());
 
         await db.execute({
             sql: `UPDATE bills SET 
@@ -679,11 +675,7 @@ router.get('/bills/:id', async (req, res) => {
         if (!bill) {
             return res.status(404).send('Bill not found');
         }
-        try {
-            bill.parsedItems = JSON.parse(bill.items || '[]');
-        } catch (e) {
-            bill.parsedItems = [];
-        }
+        bill.parsedItems = safeParseItems(bill.items);
         res.render('admin/bills/show', { bill });
     } catch (err) {
         console.error(err);
@@ -715,7 +707,7 @@ router.post('/bills', async (req, res) => {
 
         const isPaid = payment_status === 'paid';
         const amount_paid = isPaid ? parseFloat(grand_total) : 0;
-        const billDate = custom_date ? new Date(custom_date).toISOString() : new Date().toISOString();
+        const billDate = custom_date ? normalizeDateInput(custom_date) : new Date().toISOString();
 
         const insertRes = await db.execute({
             sql: `INSERT INTO bills (
@@ -916,6 +908,28 @@ function getFlexValue(row, possibleKeys) {
     return undefined;
 }
 
+function safeParseItems(itemsVal) {
+    if (!itemsVal) return [];
+    if (Array.isArray(itemsVal)) return itemsVal;
+    let parsed = itemsVal;
+    try {
+        if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+        if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+    } catch (e) {}
+    return Array.isArray(parsed) ? parsed : [];
+}
+
+function normalizeDateInput(rawDate) {
+    if (!rawDate) return new Date().toISOString();
+    const str = String(rawDate).trim();
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(str)) return str;
+    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(str)) return `${str}:00.000Z`;
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) return `${str.slice(0, 10)}T00:00:00.000Z`;
+    const d = new Date(str);
+    if (!isNaN(d.getTime())) return d.toISOString();
+    return new Date().toISOString();
+}
+
 function parseFlexDate(rawDate) {
     if (!rawDate) return new Date().toISOString();
     if (typeof rawDate === 'number') {
@@ -929,19 +943,26 @@ function parseFlexDate(rawDate) {
     
     let str = String(rawDate).trim();
     let cleanStr = str.replace(',', '');
-    let d = new Date(cleanStr);
-    if (!isNaN(d.getTime())) return d.toISOString();
+
+    const m = cleanStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) {
+        return `${m[1]}-${m[2]}-${m[3]}T00:00:00.000Z`;
+    }
 
     const parts = str.split(/[/,\s]+/);
     if (parts.length >= 3) {
-        const day = parseInt(parts[0]);
-        const month = parseInt(parts[1]) - 1;
-        const year = parseInt(parts[2]);
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
         if (!isNaN(day) && !isNaN(month) && !isNaN(year)) {
-            const d2 = new Date(year < 100 ? 2000 + year : year, month, day);
-            if (!isNaN(d2.getTime())) return d2.toISOString();
+            const fullYear = year < 100 ? 2000 + year : year;
+            const pad = n => String(n).padStart(2, '0');
+            return `${fullYear}-${pad(month)}-${pad(day)}T00:00:00.000Z`;
         }
     }
+
+    let d = new Date(cleanStr);
+    if (!isNaN(d.getTime())) return d.toISOString();
 
     return new Date().toISOString();
 }

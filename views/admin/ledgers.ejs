@@ -4,12 +4,11 @@
     <h2>Ledgers & Customer Accounts</h2>
     <p style="color: #666; margin-bottom: 15px;">Search for a customer by name or phone number, or select from recent activity below.</p>
     
-    <div style="display: flex; gap: 10px; margin-bottom: 10px;">
-        <input type="text" id="ledger-search" class="form-control" placeholder="Search customer by name or phone number..." style="max-width: 500px;" onkeyup="searchCustomers()">
-    </div>
-    
-    <div id="search-results" style="display: none; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #ddd; max-width: 500px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); position: absolute; z-index: 100;">
-        <!-- Search results injected here -->
+    <div style="position: relative; max-width: 500px; margin-bottom: 10px;">
+        <input type="text" id="ledger-search" class="form-control" placeholder="Search customer by name (e.g. KNU, AME, Kanu) or phone..." style="width: 100%;" oninput="searchCustomers()" onkeydown="handleLedgerSearchKey(event)">
+        <div id="search-results" style="display: none; background: #fff; border-radius: 8px; border: 1px solid #ccc; width: 100%; box-shadow: 0 8px 16px rgba(0,0,0,0.15); position: absolute; z-index: 1000; max-height: 350px; overflow-y: auto; top: 100%; left: 0; margin-top: 4px;">
+            <!-- Search results injected here -->
+        </div>
     </div>
 </div>
 
@@ -73,10 +72,21 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <% 
+                        function safeFormatDateEJS(dStr) {
+                            if (!dStr) return '-';
+                            if (typeof dStr === 'string') {
+                                const m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                                if (m) return `${parseInt(m[3], 10)}/${parseInt(m[2], 10)}/${m[1]}`;
+                            }
+                            const d = new Date(dStr);
+                            if (isNaN(d.getTime())) return String(dStr);
+                            return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+                        }
+                    %>
                     <% if (recentBills && recentBills.length > 0) { %>
                         <% recentBills.forEach(b => { 
-                            const d = new Date(b.date);
-                            const dateStr = !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}` : b.date;
+                            const dateStr = safeFormatDateEJS(b.date);
                         %>
                             <tr>
                                 <td><%= dateStr %></td>
@@ -146,8 +156,7 @@
         </button>
     </div>
 
-    <div class="admin-card" id="printable-header" style="margin-bottom: 20px; background: #fdfbf7; border-left: 5px solid var(--primary-color); position: relative;">
-        <button class="btn btn-secondary no-print" onclick="window.print()" style="position: absolute; top: 20px; right: 20px;">🖨️ Print Ledger</button>
+    <div class="admin-card" id="printable-header" style="margin-bottom: 20px; background: #fdfbf7; border-left: 5px solid var(--primary-color);">
         
         <!-- Print Only Headers -->
         <div class="print-only">
@@ -175,12 +184,15 @@
                 <h2 id="ledger-name" style="margin-top: 0; margin-bottom: 5px;"></h2>
                 <p style="color: #666; margin: 0; font-size: 1.1rem;" id="ledger-phone"></p>
             </div>
-            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                <a id="combined-statement-btn" href="#" target="_blank" class="btn" style="background: #e3f2fd; color: #0d47a1; font-weight: 600; padding: 8px 14px; border-radius: 6px; text-decoration: none; display: flex; align-items: center; gap: 6px; font-size: 0.9rem;">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <a id="combined-statement-btn" href="#" target="_blank" class="btn" style="background: #e3f2fd; color: #0d47a1; font-weight: 600; padding: 8px 14px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
                     📄 Combined Statement / Bill
                 </a>
-                <button onclick="shareLedgerWhatsApp()" class="btn" style="background: #25D366; color: white; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 0.9rem;">
+                <button onclick="shareLedgerWhatsApp()" class="btn" style="background: #25D366; color: white; font-weight: 600; padding: 8px 14px; border-radius: 6px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
                     📲 Share Statement on WhatsApp
+                </button>
+                <button class="btn btn-secondary no-print" onclick="window.print()" style="padding: 8px 14px; font-weight: 600; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
+                    🖨️ Print Ledger
                 </button>
             </div>
         </div>
@@ -197,11 +209,6 @@
             <div class="no-print">
                 <span style="display: block; color: #666; font-size: 0.9rem; text-transform: uppercase;">Unpaid Bills</span>
                 <strong id="ledger-unpaid-count" style="font-size: 2rem; color: #ff9800;">0</strong>
-            </div>
-            <div class="no-print" style="margin-left: auto;">
-                <button onclick="recordCustomerLumpSumPayment()" class="btn btn-primary" style="padding: 10px 18px; font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 8px; border-radius: 6px;">
-                    💰 Record Lump-Sum Payment
-                </button>
             </div>
         </div>
     </div>
@@ -264,6 +271,7 @@
                         <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: right; border: 1px solid #2e7d32;">Amount Received (₹)</th>
                         <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #2e7d32;">Payment Mode</th>
                         <th style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; border: 1px solid #2e7d32;">Note / Applied Bill</th>
+                        <th class="no-print" style="color: #ffffff !important; background: #1b5e20; font-weight: 700; font-size: 0.9rem; padding: 10px; text-align: center; border: 1px solid #2e7d32;">Action</th>
                     </tr>
                 </thead>
                 <tbody id="ledger-credits-body">
@@ -319,8 +327,10 @@
 let currentCustomer = null;
 let currentBills = [];
 let currentPayments = [];
+let currentActiveTab = 'bills';
 
 function switchLedgerTab(tab) {
+    currentActiveTab = tab;
     const btnBills = document.getElementById('tab-btn-bills');
     const btnCredits = document.getElementById('tab-btn-credits');
     const contentBills = document.getElementById('tab-bills-content');
@@ -350,7 +360,7 @@ function switchLedgerTab(tab) {
 function renderPayments() {
     const tbody = document.getElementById('ledger-credits-body');
     if (!currentPayments || currentPayments.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #666; padding: 20px;">No credit/payment records found for this customer.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #666; padding: 20px;">No credit/payment records found for this customer.</td></tr>';
         return;
     }
 
@@ -366,6 +376,11 @@ function renderPayments() {
                 <td style="text-align: right; color: #2e7d32; font-weight: 800; font-size: 1.05rem;">+ ₹${amt}</td>
                 <td><span style="background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 12px; font-weight: 700; font-size: 0.8rem; text-transform: uppercase;">${methodStr}</span></td>
                 <td style="color: #444; font-weight: 500;">${noteStr}</td>
+                <td class="no-print" style="text-align: center;">
+                    <button onclick="deletePayment('${p.id}')" class="btn" style="padding: 4px 8px; font-size: 0.85rem; background: #ffebee; color: #c62828; border: 1px solid #ffcdd2; cursor: pointer; border-radius: 4px;" title="Delete Payment Record">
+                        🗑️
+                    </button>
+                </td>
             </tr>
         `;
     }).join('');
@@ -373,7 +388,9 @@ function renderPayments() {
 
 function openAddPaymentModal() {
     if (!currentCustomer || !currentCustomer.phone) return;
-    document.getElementById('pay-modal-date').valueAsDate = new Date();
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('pay-modal-date').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
     document.getElementById('pay-modal-amount').value = '';
     document.getElementById('pay-modal-mode').value = 'Cash';
     document.getElementById('pay-modal-note').value = '';
@@ -425,19 +442,72 @@ async function submitAddPaymentModal() {
 
 function formatDate(dStr) {
     if (!dStr) return '-';
+    if (typeof dStr === 'string') {
+        const m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            return `${parseInt(m[3], 10)}/${parseInt(m[2], 10)}/${m[1]}`;
+        }
+    }
     const d = new Date(dStr);
-    if (isNaN(d.getTime())) return dStr;
-    const day = d.getDate();
-    const month = d.getMonth() + 1;
-    const year = d.getFullYear();
-    return `${day}/${month}/${year}`;
+    if (isNaN(d.getTime())) return String(dStr);
+    return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+}
+
+let selectedLedgerSearchIndex = 0;
+
+function updateLedgerSearchHighlight() {
+    const resultsDiv = document.getElementById('search-results');
+    if (!resultsDiv) return;
+    const rows = resultsDiv.querySelectorAll('.ledger-search-row');
+    rows.forEach((row, idx) => {
+        if (idx === selectedLedgerSearchIndex) {
+            row.style.backgroundColor = '#e8f5e9';
+            row.style.borderLeft = '4px solid #2e7d32';
+        } else {
+            row.style.backgroundColor = '';
+            row.style.borderLeft = 'none';
+        }
+    });
+}
+
+function handleLedgerSearchKey(e) {
+    const resultsDiv = document.getElementById('search-results');
+    const isVisible = resultsDiv && resultsDiv.style.display !== 'none';
+    const rows = isVisible ? resultsDiv.querySelectorAll('.ledger-search-row') : [];
+
+    if (e.key === 'ArrowDown') {
+        if (isVisible && rows.length > 0) {
+            e.preventDefault();
+            selectedLedgerSearchIndex++;
+            if (selectedLedgerSearchIndex >= rows.length) selectedLedgerSearchIndex = 0;
+            updateLedgerSearchHighlight();
+        }
+    } else if (e.key === 'ArrowUp') {
+        if (isVisible && rows.length > 0) {
+            e.preventDefault();
+            selectedLedgerSearchIndex--;
+            if (selectedLedgerSearchIndex < 0) selectedLedgerSearchIndex = rows.length - 1;
+            updateLedgerSearchHighlight();
+        }
+    } else if (e.key === 'Enter') {
+        if (isVisible && rows.length > 0) {
+            e.preventDefault();
+            const targetIdx = selectedLedgerSearchIndex >= 0 && selectedLedgerSearchIndex < rows.length ? selectedLedgerSearchIndex : 0;
+            if (rows[targetIdx]) {
+                const phone = rows[targetIdx].getAttribute('data-phone');
+                if (phone) loadLedger(phone);
+            }
+        }
+    } else if (e.key === 'Escape') {
+        if (isVisible) resultsDiv.style.display = 'none';
+    }
 }
 
 async function searchCustomers() {
     const query = document.getElementById('ledger-search').value.trim();
     const resultsDiv = document.getElementById('search-results');
     
-    if (query.length < 2) {
+    if (query.length < 1) {
         resultsDiv.style.display = 'none';
         return;
     }
@@ -447,15 +517,20 @@ async function searchCustomers() {
         const data = await res.json();
         
         if (data.customers && data.customers.length > 0) {
-            resultsDiv.innerHTML = data.customers.map(c => `
-                <div style="padding: 10px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; align-items: center;" onclick="loadLedger('${c.phone}')" class="search-row">
-                    <strong>${c.name || 'Unknown Name'}</strong>
-                    <span style="color: #666; font-size: 0.9rem;">${c.phone}</span>
+            resultsDiv.innerHTML = data.customers.map((c, idx) => `
+                <div class="ledger-search-row" data-phone="${c.phone}" style="padding: 10px 14px; border-bottom: 1px solid #eee; cursor: pointer; display: flex; justify-content: space-between; align-items: center; transition: background 0.15s;" onclick="loadLedger('${c.phone}')" onmouseover="selectedLedgerSearchIndex = ${idx}; updateLedgerSearchHighlight();">
+                    <div>
+                        <div style="font-weight: 700; color: #111; font-size: 0.98rem;">${c.name || 'Walk-in Customer'}</div>
+                        ${c.last_known_address ? `<div style="font-size: 0.78rem; color: #777;">📍 ${c.last_known_address}</div>` : ''}
+                    </div>
+                    <span style="color: #2e7d32; font-weight: 600; font-size: 0.9rem; background: #e8f5e9; padding: 3px 8px; border-radius: 12px;">${c.phone}</span>
                 </div>
             `).join('');
             resultsDiv.style.display = 'block';
+            selectedLedgerSearchIndex = 0;
+            updateLedgerSearchHighlight();
         } else {
-            resultsDiv.innerHTML = '<div style="padding: 10px; color: #666;">No customers found.</div>';
+            resultsDiv.innerHTML = '<div style="padding: 12px; color: #777; font-size: 0.9rem; text-align: center;">No matching customers found.</div>';
             resultsDiv.style.display = 'block';
         }
     } catch (err) {
@@ -463,7 +538,7 @@ async function searchCustomers() {
     }
 }
 
-async function loadLedger(phone) {
+async function loadLedger(phone, keepCurrentTab = false) {
     document.getElementById('search-results').style.display = 'none';
     document.getElementById('ledger-search').value = '';
     
@@ -492,7 +567,8 @@ async function loadLedger(phone) {
             stmtBtn.href = `/admin/customers/${encodeURIComponent(phone)}/statement`;
         }
 
-        switchLedgerTab('bills');
+        const tabToOpen = keepCurrentTab ? currentActiveTab : 'bills';
+        switchLedgerTab(tabToOpen);
         renderBills();
         renderPayments();
         
@@ -618,7 +694,7 @@ function shareLedgerWhatsApp() {
     message += `Here is your current pending bill summary:\n\n`;
 
     unpaidBills.forEach(b => {
-        message += `• *Bill ${b.bill_number}* (${new Date(b.date).toLocaleDateString('en-IN')}): Due *₹${b.due.toFixed(2)}*\n`;
+        message += `• *Bill ${b.bill_number}* (${formatDate(b.date)}): Due *₹${b.due.toFixed(2)}*\n`;
         try {
             const items = JSON.parse(b.items || '[]');
             items.forEach(i => {
@@ -713,6 +789,21 @@ async function recordCustomerLumpSumPayment() {
     } catch (err) {
         console.error(err);
         alert("Server error occurred.");
+    }
+}
+
+async function deletePayment(payId) {
+    try {
+        const res = await fetch(`/admin/api/payments/delete/${encodeURIComponent(payId)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await res.json();
+        if (data.success && currentCustomer && currentCustomer.phone) {
+            loadLedger(currentCustomer.phone, true);
+        }
+    } catch (err) {
+        console.error("Error deleting payment log:", err);
     }
 }
 

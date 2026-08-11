@@ -169,6 +169,12 @@
     let billItems = [];
     let searchDebounce = null;
 
+    function getLocalDateTimeString() {
+        const now = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    }
+
     function escapeHtml(str) {
         if (!str) return '';
         return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -686,10 +692,8 @@
         const payStatus = document.getElementById('payment-status');
         if (payStatus) payStatus.value = 'unpaid';
 
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         const dateEl = document.getElementById('bill-date');
-        if (dateEl) dateEl.value = now.toISOString().slice(0, 16);
+        if (dateEl) dateEl.value = getLocalDateTimeString();
 
         document.getElementById('customer-phone').focus();
     }
@@ -702,9 +706,9 @@
         
         const dateInput = document.getElementById('bill-date');
         if (!dateInput.value) {
+            const pad = n => String(n).padStart(2, '0');
             const now = new Date();
-            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-            dateInput.value = now.toISOString().slice(0, 16);
+            dateInput.value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
         }
 
         const phone = document.getElementById('customer-phone').value.trim();
@@ -759,13 +763,10 @@
         }
     }
 
-    // Initialize default bill-date on page load & Arrow Key Navigation
     document.addEventListener('DOMContentLoaded', () => {
-        const now = new Date();
-        now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
         const dateEl = document.getElementById('bill-date');
         if (dateEl && !dateEl.value) {
-            dateEl.value = now.toISOString().slice(0, 16);
+            dateEl.value = getLocalDateTimeString();
         }
 
         // Arrow Key & Enter Navigation between Customer Details fields

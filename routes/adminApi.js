@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const requireAuth = require('../middleware/requireAuth');
-const { db, mapRow } = require('../db');
+const { db, mapRow, mapRows } = require('../db');
 
 router.use(requireAuth);
 
@@ -33,17 +33,51 @@ router.get('/customers/search_all', async (req, res) => {
     if (!query) return res.json({ customers: [] });
 
     try {
-        const searchTerm = `%${query}%`;
-        const result = await db.execute({
-            sql: 'SELECT phone, name, last_known_address FROM customers WHERE phone LIKE ? OR name LIKE ? LIMIT 10',
-            args: [searchTerm, searchTerm]
-        });
+        const result = await db.execute('SELECT phone, name, last_known_address FROM customers');
+        const allCustomers = mapRows(result);
         
-        res.json({ customers: result.rows ? result.rows.map(r => {
-            const obj = {};
-            result.columns.forEach((c, i) => obj[c] = r[i]);
-            return obj;
-        }) : [] });
+        const trimmed = query.trim().toLowerCase();
+        if (!trimmed) return res.json({ customers: [] });
+
+        const escapedChars = trimmed.split('').map(ch => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const subseqRegex = new RegExp(escapedChars.join('.*'), 'i');
+
+        const scored = [];
+        allCustomers.forEach(c => {
+            const name = (c.name || '').trim();
+            const phone = (c.phone || '').trim();
+            const nameLower = name.toLowerCase();
+            const phoneLower = phone.toLowerCase();
+            const cleanPhone = phoneLower.replace(/\D/g, '');
+            const cleanQuery = trimmed.replace(/\D/g, '');
+
+            let score = 0;
+
+            if (nameLower.startsWith(trimmed) || phoneLower.startsWith(trimmed)) {
+                score += 100;
+            } else if (nameLower.includes(trimmed) || phoneLower.includes(trimmed)) {
+                score += 80;
+            } else if (cleanQuery && cleanPhone.includes(cleanQuery)) {
+                score += 70;
+            } else if (subseqRegex.test(nameLower)) {
+                score += 50;
+            } else {
+                const noVowelsName = nameLower.replace(/[aeiou\s]/g, '');
+                const noVowelsQuery = trimmed.replace(/[aeiou\s]/g, '');
+                if (noVowelsQuery && noVowelsName.includes(noVowelsQuery)) {
+                    score += 40;
+                }
+            }
+
+            if (score > 0) {
+                scored.push({ customer: c, score });
+            }
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        const customers = scored.slice(0, 15).map(s => s.customer);
+
+        res.json({ customers });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Server error' });
@@ -95,28 +129,69 @@ router.get('/ledgers/:phone', async (req, res) => {
             });
         }
         
-        const recordedBillIds = new Set(payments.map(p => Number(p.bill_id)).filter(id => Boolean(id)));
-        bills.forEach(b => {
-            const paid = Number(b.amount_paid || 0);
-            if (paid > 0 && !recordedBillIds.has(Number(b.id))) {
-                payments.push({
-                    id: `bill_${b.id}`,
-                    customer_phone: phone,
-                    bill_id: b.id,
-                    amount: paid,
-                    payment_method: 'Cash',
-                    note: `Payment for Bill #${b.bill_number}`,
-                    created_at: b.date || new Date().toISOString()
-                });
-            }
-        });
-
         payments.sort((a, b) => new Date(b.created_at || b.date || 0) - new Date(a.created_at || a.date || 0));
 
         res.json({ customer, bills, payments });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: 'Server error' });
+    }
+});
+
+router.post('/payments/delete/:id', async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!id) return res.status(400).json({ error: 'Payment ID required' });
+
+        if (String(id).startsWith('bill_')) {
+            const billId = parseInt(id.replace('bill_', ''));
+            if (!isNaN(billId)) {
+                await db.execute({
+                    sql: "UPDATE bills SET amount_paid = 0, payment_status = 'unpaid' WHERE id = ?",
+                    args: [billId]
+                });
+                await db.execute({
+                    sql: "DELETE FROM payments WHERE bill_id = ?",
+                    args: [billId]
+                });
+            }
+            return res.json({ success: true, message: 'Payment log deleted' });
+        }
+
+        const payId = parseInt(id);
+        if (isNaN(payId)) return res.status(400).json({ error: 'Invalid payment ID' });
+
+        const pRes = await db.execute({
+            sql: 'SELECT * FROM payments WHERE id = ?',
+            args: [payId]
+        });
+        const payment = mapRow(pRes);
+
+        if (payment && payment.bill_id) {
+            const bRes = await db.execute({
+                sql: 'SELECT * FROM bills WHERE id = ?',
+                args: [payment.bill_id]
+            });
+            const bill = mapRow(bRes);
+            if (bill) {
+                const newPaid = Math.max(0, Number(bill.amount_paid || 0) - Number(payment.amount || 0));
+                const newStatus = newPaid >= Number(bill.grand_total) ? 'paid' : (newPaid > 0 ? 'partial' : 'unpaid');
+                await db.execute({
+                    sql: 'UPDATE bills SET amount_paid = ?, payment_status = ? WHERE id = ?',
+                    args: [newPaid, newStatus, bill.id]
+                });
+            }
+        }
+
+        await db.execute({
+            sql: 'DELETE FROM payments WHERE id = ?',
+            args: [payId]
+        });
+
+        res.json({ success: true, message: 'Payment log deleted successfully' });
+    } catch (err) {
+        console.error("Delete payment log error:", err);
+        res.status(500).json({ error: 'Failed to delete payment log' });
     }
 });
 

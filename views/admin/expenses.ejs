@@ -5,7 +5,12 @@
     <form action="/admin/expenses" method="POST" style="max-width: 500px; background: #f9f9f9; padding: 20px; border-radius: 8px;">
         <div class="form-group">
             <label>Date</label>
-            <input type="date" name="date" class="form-control" required value="<%= new Date().toISOString().split('T')[0] %>">
+            <% 
+                const nowExp = new Date(); 
+                const padExp = n => String(n).padStart(2, '0'); 
+                const todayExpStr = `${nowExp.getFullYear()}-${padExp(nowExp.getMonth()+1)}-${padExp(nowExp.getDate())}`; 
+            %>
+            <input type="date" name="date" class="form-control" required value="<%= todayExpStr %>">
         </div>
         <div class="form-group">
             <label>Category</label>
@@ -45,9 +50,13 @@
             <% if (expenses.length === 0) { %>
                 <tr><td colspan="5" style="text-align: center;">No expenses recorded yet.</td></tr>
             <% } %>
-            <% expenses.forEach(exp => { %>
+            <% expenses.forEach(exp => { 
+                const dStr = String(exp.date || '');
+                const mExp = dStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                const formattedExpDate = mExp ? `${parseInt(mExp[3], 10)}/${parseInt(mExp[2], 10)}/${mExp[1]}` : ( !isNaN(new Date(exp.date).getTime()) ? `${new Date(exp.date).getDate()}/${new Date(exp.date).getMonth()+1}/${new Date(exp.date).getFullYear()}` : exp.date );
+            %>
                 <tr>
-                    <td><% const d = new Date(exp.date); %><%= !isNaN(d.getTime()) ? `${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}` : exp.date %></td>
+                    <td><%= formattedExpDate %></td>
                     <td><%= exp.category %></td>
                     <td><strong>₹<%= exp.amount.toFixed(2) %></strong></td>
                     <td><%= exp.note || '-' %></td>

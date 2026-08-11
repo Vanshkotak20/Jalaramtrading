@@ -57,7 +57,28 @@
                 <label style="font-weight: 600; display: flex; align-items: center; justify-content: space-between;">
                     <span>Bill Date (Customize Date)</span>
                 </label>
-                <input type="datetime-local" id="bill-date" class="form-control" style="margin-top: 5px;" value="<%= bill.date ? new Date(new Date(bill.date).getTime() - (new Date(bill.date).getTimezoneOffset() * 60000)).toISOString().slice(0, 16) : '' %>">
+                <%
+                    let editDateStr = '';
+                    if (bill.date) {
+                        const rawStr = String(bill.date);
+                        const matchDt = rawStr.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
+                        if (matchDt) {
+                            editDateStr = `${matchDt[1]}T${matchDt[2]}`;
+                        } else {
+                            const matchD = rawStr.match(/^(\d{4}-\d{2}-\d{2})/);
+                            if (matchD) {
+                                editDateStr = `${matchD[1]}T00:00`;
+                            } else {
+                                const dEdit = new Date(bill.date);
+                                if (!isNaN(dEdit.getTime())) {
+                                    const pad = n => String(n).padStart(2, '0');
+                                    editDateStr = `${dEdit.getFullYear()}-${pad(dEdit.getMonth()+1)}-${pad(dEdit.getDate())}T${pad(dEdit.getHours())}:${pad(dEdit.getMinutes())}`;
+                                }
+                            }
+                        }
+                    }
+                %>
+                <input type="datetime-local" id="bill-date" class="form-control" style="margin-top: 5px;" value="<%= editDateStr %>">
             </div>
         </div>
 
@@ -166,7 +187,29 @@
 
 <script>
     let currentCustomer = null;
-    let billItems = <%- JSON.stringify(bill.parsedItems || []) %>;
+    let rawItemsData = <%- JSON.stringify(bill.parsedItems || []) %>;
+    let rawItems = [];
+    try {
+        if (typeof rawItemsData === 'string') {
+            rawItemsData = JSON.parse(rawItemsData);
+        }
+        if (typeof rawItemsData === 'string') {
+            rawItemsData = JSON.parse(rawItemsData);
+        }
+        if (Array.isArray(rawItemsData)) {
+            rawItems = rawItemsData;
+        }
+    } catch(e) {
+        console.error("Error parsing items:", e);
+    }
+    
+    let billItems = (Array.isArray(rawItems) ? rawItems : []).map(i => ({
+        name: i.name || i.item || i.product || 'Item',
+        quantity: Number(i.quantity || i.qty || 1),
+        price: Number(i.price !== undefined ? i.price : (i.rate !== undefined ? i.rate : 0)),
+        rent: Number(i.rent !== undefined ? i.rent : 0),
+        cost_price: Number(i.cost_price !== undefined ? i.cost_price : 0)
+    }));
     let searchDebounce = null;
 
     function escapeHtml(str) {
@@ -375,8 +418,6 @@
         }
     }
 
-    function handleProductSelect() {
-        const select = document.getElementById('product-select');
     function handleProductKeydown(e) {
         if (e.key === 'Enter') {
             e.preventDefault();
@@ -561,31 +602,38 @@
 
     function renderBill() {
         const tbody = document.getElementById('bill-items-body');
+        if (!tbody) return;
         tbody.innerHTML = '';
         
         let subtotal = 0;
         let totalRent = 0;
         
         billItems.forEach((item, index) => {
-            const itemTotal = (item.price * item.quantity);
+            const qty = Number(item.quantity || 1);
+            const price = Number(item.price || 0);
+            const rent = Number(item.rent || 0);
+            const itemTotal = price * qty;
             subtotal += itemTotal;
-            totalRent += item.rent;
+            totalRent += rent;
             
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${item.name}</td>
-                <td>${item.quantity}</td>
-                <td>₹${item.price.toFixed(2)}</td>
-                <td>₹${item.rent.toFixed(2)}</td>
-                <td>₹${(itemTotal + item.rent).toFixed(2)}</td>
-                <td><button onclick="removeItem(${index})" style="color: red; border: none; background: none; cursor: pointer;">&times;</button></td>
+                <td>${escapeHtml(item.name)}</td>
+                <td>${qty}</td>
+                <td>₹${price.toFixed(2)}</td>
+                <td>₹${rent.toFixed(2)}</td>
+                <td>₹${(itemTotal + rent).toFixed(2)}</td>
+                <td><button onclick="removeItem(${index})" style="color: red; border: none; background: none; cursor: pointer; font-weight: bold; font-size: 1.1rem;">&times;</button></td>
             `;
             tbody.appendChild(tr);
         });
         
-        document.getElementById('bill-subtotal').innerText = `₹${subtotal.toFixed(2)}`;
-        document.getElementById('bill-rent').innerText = `₹${totalRent.toFixed(2)}`;
-        document.getElementById('bill-grand').innerText = `₹${(subtotal + totalRent).toFixed(2)}`;
+        const subEl = document.getElementById('bill-subtotal');
+        const rentEl = document.getElementById('bill-rent');
+        const grandEl = document.getElementById('bill-grand');
+        if (subEl) subEl.innerText = `₹${subtotal.toFixed(2)}`;
+        if (rentEl) rentEl.innerText = `₹${totalRent.toFixed(2)}`;
+        if (grandEl) grandEl.innerText = `₹${(subtotal + totalRent).toFixed(2)}`;
     }
 
     async function updateBill() {

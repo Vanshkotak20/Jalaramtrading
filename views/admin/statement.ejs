@@ -103,9 +103,21 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <% unpaidBills.forEach(b => { 
+                        <% 
+                            function safeFormatDate(dStr) {
+                                if (!dStr) return '-';
+                                if (typeof dStr === 'string') {
+                                    const m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+                                    if (m) return `${parseInt(m[3], 10)}/${parseInt(m[2], 10)}/${m[1]}`;
+                                }
+                                const d = new Date(dStr);
+                                if (isNaN(d.getTime())) return String(dStr);
+                                return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+                            }
+
+                            unpaidBills.forEach(b => { 
                             const items = b.parsedItems && b.parsedItems.length > 0 ? b.parsedItems : [{ name: 'General', quantity: 1, price: b.subtotal, rent: b.total_rent }];
-                            const billDateStr = new Date(b.date).toLocaleDateString('en-GB');
+                            const billDateStr = safeFormatDate(b.date);
                             const addressStr = b.address_snapshot || customer.last_known_address || '-';
                             const billPaid = Number(b.amount_paid || 0);
                             const billDue = Number(b.due || (b.grand_total - billPaid));
@@ -259,7 +271,7 @@
         message += `Here is your current pending bill statement summary:\n\n`;
 
         <% unpaidBills.forEach(b => { %>
-            message += `• *Bill <%= b.bill_number %>* (${new Date('<%= b.date %>').toLocaleDateString('en-IN')}): Due *₹<%= Number(b.due).toFixed(2) %>*\n`;
+            message += `• *Bill <%= b.bill_number %>* (${safeFormatDate('<%= b.date %>')}): Due *₹<%= Number(b.due).toFixed(2) %>*\n`;
             <% (b.parsedItems || []).forEach(i => { %>
                 message += `   - <%= i.name %> (x<%= i.quantity %>)\n`;
             <% }) %>
